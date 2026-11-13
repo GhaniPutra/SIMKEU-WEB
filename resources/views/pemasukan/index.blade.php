@@ -895,7 +895,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         ticks: {
                             font: { size: 10, family: 'Poppins' },
                             callback: (value) => {
-                                const label = this.chart.data.labels[value] ?? '';
+                                const label = productLabels[value] ?? '';
                                 return label.length > 24 ? `${label.slice(0, 21)}…` : label;
                             }
                         }
