@@ -10,7 +10,7 @@
 @endsection
 
 @section('page-css')
-    <link rel="stylesheet" href="{{ asset('css/employees/form.css') }}?v=8">
+    <link rel="stylesheet" href="{{ asset('css/employees/form.css') }}?v=12">
     <link rel="stylesheet" href="{{ asset('css/settings/profile.css') }}?v=14">
 @endsection
 
@@ -174,7 +174,7 @@
                 <form action="{{ route('employees.store') }}" method="POST" enctype="multipart/form-data">
                     @csrf
                     <header class="employee-side-sheet-header">
-                        <div><span class="employee-page-eyebrow">AKUN BARU</span><h2 id="employee-create-title">Tambah pegawai</h2><p>Buat akun dan atur akses pegawai.</p></div>
+                        <div><h2 id="employee-create-title">Tambah pegawai</h2><p>Buat akun dan atur akses pegawai.</p></div>
                         <button type="button" class="employee-modal-close" data-bs-dismiss="modal" aria-label="Tutup"><i class="fas fa-xmark" aria-hidden="true"></i></button>
                     </header>
                     <div class="modal-body employee-create-modal-body">

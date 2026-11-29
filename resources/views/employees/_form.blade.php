@@ -18,7 +18,7 @@
             <span class="employee-form-icon" aria-hidden="true"><i class="fas fa-id-card"></i></span>
             <div>
                 <h2 id="{{ $fieldPrefix }}-profile-title">Profil pegawai</h2>
-                <p>Informasi yang digunakan untuk mengenali akun.</p>
+                @if($isEditing)<p>Informasi yang digunakan untuk mengenali akun.</p>@endif
             </div>
         </div>
 
@@ -61,8 +61,8 @@
 
             <div class="employee-field employee-field-wide">
                 <label for="{{ $fieldPrefix }}-role">Role akses <b aria-hidden="true">*</b></label>
-                <div class="employee-input-wrap"><i class="fas fa-user-shield" aria-hidden="true"></i><select id="{{ $fieldPrefix }}-role" name="role_id" required @class(['is-invalid' => $formErrors->has('role_id')]) aria-describedby="{{ $fieldPrefix }}-role-help{{ $formErrors->has('role_id') ? ' ' . $fieldPrefix . '-role-error' : '' }}"><option value="">Pilih role untuk pegawai</option>@foreach($roleOptions as $role)<option value="{{ $role->id }}" @selected((string) ($useOldInput ? old('role_id', $employee->role_id ?? '') : ($employee->role_id ?? '')) === (string) $role->id)>{{ $role->name }}</option>@endforeach</select></div>
-                <small id="{{ $fieldPrefix }}-role-help">Role menentukan menu dan tindakan yang dapat diakses pegawai.</small>
+                <div class="employee-input-wrap"><i class="fas fa-user-shield" aria-hidden="true"></i><select id="{{ $fieldPrefix }}-role" name="role_id" required @class(['is-invalid' => $formErrors->has('role_id')]) @if($isEditing || $formErrors->has('role_id')) aria-describedby="{{ $isEditing ? $fieldPrefix . '-role-help' : '' }}{{ $formErrors->has('role_id') ? ' ' . $fieldPrefix . '-role-error' : '' }}" @endif><option value="">Pilih role untuk pegawai</option>@foreach($roleOptions as $role)<option value="{{ $role->id }}" @selected((string) ($useOldInput ? old('role_id', $employee->role_id ?? '') : ($employee->role_id ?? '')) === (string) $role->id)>{{ $role->name }}</option>@endforeach</select></div>
+                @if($isEditing)<small id="{{ $fieldPrefix }}-role-help">Role menentukan menu dan tindakan yang dapat diakses pegawai.</small>@endif
                 @if($formErrors->has('role_id'))<span class="employee-field-error" id="{{ $fieldPrefix }}-role-error">{{ $formErrors->first('role_id') }}</span>@endif
             </div>
         </div>
@@ -72,8 +72,8 @@
         <div class="employee-form-section-heading">
             <span class="employee-form-icon employee-form-icon-security" aria-hidden="true"><i class="fas fa-shield-halved"></i></span>
             <div>
-                <h2 id="{{ $fieldPrefix }}-security-title">Keamanan akun</h2>
-                <p>{{ $isEditing ? 'Ganti kata sandi hanya jika diperlukan.' : 'Buat kata sandi awal untuk akun pegawai.' }}</p>
+                <h2 id="{{ $fieldPrefix }}-security-title">{{ $isEditing ? 'Keamanan akun' : 'Kata sandi' }}</h2>
+                @if($isEditing)<p>Ganti kata sandi hanya jika diperlukan.</p>@endif
             </div>
         </div>
 
@@ -92,8 +92,5 @@
             </div>
         </div>
 
-        @unless($isEditing)
-            <div class="employee-security-note"><i class="fas fa-circle-info" aria-hidden="true"></i><p>Foto dan informasi pegawai tersimpan pada usaha ini. Pegawai dapat memperbarui foto profilnya sendiri setelah masuk.</p></div>
-        @endunless
     </section>
 </div>
