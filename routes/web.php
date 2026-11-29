@@ -114,7 +114,7 @@ Route::middleware(['auth'])->group(function () {
         // ====================================
         // Route untuk halaman Pengeluaran
         // GET  /pengeluaran          → index (daftar & statistik pengeluaran)
-        // GET  /pengeluaran/create   → create (form input pengeluaran baru)
+        // GET  /pengeluaran/create   → create (drawer fallback for create-only users)
         // POST /pengeluaran          → store  (simpan pengeluaran baru)
         // GET  /pengeluaran/{id}     → show   (detail satu entri pengeluaran)
         // ====================================
@@ -125,7 +125,6 @@ Route::middleware(['auth'])->group(function () {
 
         Route::get('/employees', [App\Http\Controllers\EmployeeController::class, 'index'])->middleware('permission:employees.view,employees.create')->name('employees.index');
         Route::post('/employees', [App\Http\Controllers\EmployeeController::class, 'store'])->middleware('permission:employees.create')->name('employees.store');
-        Route::get('/employees/{employee}/edit', [App\Http\Controllers\EmployeeController::class, 'edit'])->middleware('permission:employees.update')->name('employees.edit');
         Route::put('/employees/{employee}', [App\Http\Controllers\EmployeeController::class, 'update'])->middleware('permission:employees.update')->name('employees.update');
         Route::patch('/employees/{employee}', [App\Http\Controllers\EmployeeController::class, 'update'])->middleware('permission:employees.update')->name('employees.update.patch');
         Route::delete('/employees/{employee}', [App\Http\Controllers\EmployeeController::class, 'destroy'])->middleware('permission:employees.delete')->name('employees.destroy');

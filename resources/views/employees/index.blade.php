@@ -10,8 +10,8 @@
 @endsection
 
 @section('page-css')
-    <link rel="stylesheet" href="{{ asset('css/employees/form.css') }}?v=6">
-    <link rel="stylesheet" href="{{ asset('css/settings/profile.css') }}?v=13">
+    <link rel="stylesheet" href="{{ asset('css/employees/form.css') }}?v=8">
+    <link rel="stylesheet" href="{{ asset('css/settings/profile.css') }}?v=14">
 @endsection
 
 @section('content') {{-- Mulai konten halaman utama --}}
@@ -99,7 +99,7 @@
                         @foreach($employees as $employee) {{-- Iterasi setiap pegawai --}}
                             <tr class="employee-row-clickable" tabindex="0"
                                 aria-label="{{ $employee->role_name }}: {{ $employee->name }}"
-                                data-href="{{ $employee->isOwner() ? route('employees.index') : (Auth::user()->hasPermission('employees.sales.view') ? route('employees.manage', $employee) : (Auth::user()->hasPermission('employees.update') ? route('employees.edit', $employee) : '#')) }}">
+                                data-href="{{ $employee->isOwner() ? route('employees.index') : (Auth::user()->hasPermission('employees.sales.view') ? route('employees.manage', $employee) : '#') }}">
                                 <td>{{ $loop->iteration + ($employees->currentPage()-1)*$employees->perPage() }}</td> {{-- Nomor urut tabel --}}
                                 <td>
                                     <div class="employee-table-person">
@@ -119,9 +119,15 @@
                                 </td>
                                 <td>
                                     <div class="table-actions"> {{-- Tombol aksi baris --}}
-                                        @if(!$employee->isOwner() && Auth::user()->hasPermission('employees.update'))<a href="{{ route('employees.edit', $employee) }}" class="btn-edit">
+                                        @if(!$employee->isOwner() && Auth::user()->hasPermission('employees.update'))<button type="button" class="btn-edit" data-employee-edit-trigger
+                                            data-employee-id="{{ $employee->id }}"
+                                            data-employee-name="{{ $employee->name }}"
+                                            data-employee-email="{{ $employee->email }}"
+                                            data-employee-role="{{ $employee->role_id }}"
+                                            data-employee-avatar="{{ $employee->avatar }}"
+                                            aria-haspopup="dialog" aria-controls="employeeEditModal">
                                             <i class="fas fa-edit" aria-hidden="true"></i> Edit
-                                        </a>@endif
+                                        </button>@endif
                                         @if(!$employee->isOwner() && Auth::user()->hasPermission('employees.delete'))<form action="{{ route('employees.destroy', $employee) }}" method="POST" class="inline-form delete-form">
                                             @csrf {{-- Token CSRF untuk keamanan --}}
                                             @method('DELETE') {{-- Metode DELETE untuk resource --}}
@@ -159,23 +165,26 @@
     @endif
 </div>
 
+@php($editFormRequested = old('edit_employee_id') !== null)
+
 @if(Auth::user()->hasPermission('employees.create'))
-    <div class="modal fade employee-create-modal" id="employeeCreateModal" tabindex="-1" aria-labelledby="employee-create-title" aria-hidden="true">
-        <div class="modal-dialog employee-create-drawer">
+    <div class="modal fade employee-create-modal employee-side-sheet" id="employeeCreateModal" tabindex="-1" aria-labelledby="employee-create-title" aria-hidden="true" data-auto-open="{{ $errors->any() && !$editFormRequested ? 'true' : 'false' }}">
+        <div class="modal-dialog employee-create-drawer employee-side-sheet-panel">
             <div class="modal-content">
                 <form action="{{ route('employees.store') }}" method="POST" enctype="multipart/form-data">
                     @csrf
-                    <header class="employee-create-modal-header">
+                    <header class="employee-side-sheet-header">
                         <div><span class="employee-page-eyebrow">AKUN BARU</span><h2 id="employee-create-title">Tambah pegawai</h2><p>Buat akun dan atur akses pegawai.</p></div>
                         <button type="button" class="employee-modal-close" data-bs-dismiss="modal" aria-label="Tutup"><i class="fas fa-xmark" aria-hidden="true"></i></button>
                     </header>
                     <div class="modal-body employee-create-modal-body">
                         <div class="employee-form-page employee-create-modal-form">
                             @php($employee = null)
-                            @include('employees._form')
+                            @php($formErrors = $editFormRequested ? new \Illuminate\Support\MessageBag() : $errors)
+                            @include('employees._form', ['fieldPrefix' => 'employee-create', 'formErrors' => $formErrors, 'useOldInput' => !$editFormRequested])
                         </div>
                     </div>
-                    <footer class="employee-create-modal-footer">
+                    <footer class="employee-side-sheet-footer">
                         <button type="button" class="employee-button employee-button-secondary" data-bs-dismiss="modal">Batal</button>
                         <button type="submit" class="employee-button employee-button-primary"><i class="fas fa-user-plus" aria-hidden="true"></i> Buat akun pegawai</button>
                     </footer>
@@ -183,6 +192,43 @@
             </div>
         </div>
     </div>
+@endif
+
+@if(Auth::user()->hasPermission('employees.update'))
+    <div class="modal fade employee-edit-modal employee-side-sheet" id="employeeEditModal" tabindex="-1" aria-labelledby="employee-edit-title" aria-hidden="true" data-auto-open="{{ $editEmployee ? 'true' : 'false' }}">
+        <div class="modal-dialog employee-side-sheet-panel">
+            <div class="modal-content">
+                <form class="employee-account-form" data-employee-edit-form method="POST" enctype="multipart/form-data"
+                    action="{{ $editEmployee ? route('employees.update', $editEmployee) : route('employees.index') }}"
+                    data-update-url="{{ url('/employees') }}">
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="edit_employee_id" value="{{ old('edit_employee_id', $editEmployee?->id) }}">
+                    <header class="employee-side-sheet-header">
+                        <div>
+                            <span class="employee-page-eyebrow">AKUN PEGAWAI</span>
+                            <h2 id="employee-edit-title">Edit pegawai</h2>
+                            <p>Perbarui profil, foto, role akses, atau kata sandi pegawai.</p>
+                        </div>
+                        <button type="button" class="employee-modal-close" data-bs-dismiss="modal" aria-label="Tutup form edit pegawai"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                    </header>
+                    <div class="employee-edit-modal-body">
+                        <div class="employee-form-page employee-edit-page">
+                            @php($employee = $editEmployee)
+                            @include('employees._form', ['isEditing' => true, 'roleOptions' => $editableRoles, 'fieldPrefix' => 'employee-edit', 'formErrors' => $errors])
+                        </div>
+                    </div>
+                    <footer class="employee-side-sheet-footer">
+                        <button type="button" class="employee-button employee-button-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button class="employee-button employee-button-primary" type="submit"><i class="fas fa-check" aria-hidden="true"></i> Simpan perubahan</button>
+                    </footer>
+                </form>
+            </div>
+        </div>
+    </div>
+@endif
+
+@if(Auth::user()->hasPermission('employees.create') || Auth::user()->hasPermission('employees.update'))
     <div class="employee-cropper-host">@include('settings._image_cropper')</div>
 @endif
 
@@ -190,8 +236,8 @@
 
 @section('js')
     <script src="{{ asset('js/employees/index.js') }}"></script> {{-- Muat skrip khusus halaman index pegawai --}}
-    @if(Auth::user()->hasPermission('employees.create'))
+    @if(Auth::user()->hasPermission('employees.create') || Auth::user()->hasPermission('employees.update'))
         <script src="{{ asset('js/settings/image-cropper.js') }}?v=6"></script>
-        <script src="{{ asset('js/employees/form.js') }}?v=1"></script>
+        <script src="{{ asset('js/employees/form.js') }}?v=4"></script>
     @endif
 @endsection

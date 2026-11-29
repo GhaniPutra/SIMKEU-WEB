@@ -307,13 +307,9 @@ class PengeluaranController extends Controller
         return view('pengeluaran.show', compact('expense', 'kategoriLabel'));
     }
 
-    // ============================================================
-    // CREATE — Menampilkan form input pengeluaran baru
-    // GET /pengeluaran/create
-    // ============================================================
+    // Tampilkan drawer untuk pengguna yang tidak memiliki akses ke daftar.
     public function create()
     {
-        // Tampilkan halaman form input pengeluaran baru
         return view('pengeluaran.create');
     }
 
@@ -324,7 +320,7 @@ class PengeluaranController extends Controller
     public function store(Request $request)
     {
         // Validasi input form pengeluaran dengan aturan ketat
-        $validated = $request->validate([
+        $validated = $request->validateWithBag('expenseCreate', [
             'expense_date' => ['required', 'date'],
             'amount'       => ['required', 'numeric', 'min:0'],
             'category'     => ['required', 'in:beli_stok,gaji,listrik,air,sewa,transport,lainnya'],
@@ -341,8 +337,8 @@ class PengeluaranController extends Controller
         ]);
         StoreDataChanged::dispatch($request->user()->store_id, ['expenses']);
 
-        // Redirect kembali ke halaman daftar pengeluaran dengan pesan sukses
-        return redirect()->route($request->user()->hasPermission('expenses.view') ? 'pengeluaran.index' : 'pengeluaran.create')
+        // Kembali ke daftar atau beranda sesuai izin pengguna.
+        return redirect()->route($request->user()->hasPermission('expenses.view') ? 'pengeluaran.index' : 'home')
             ->with('success', 'Pengeluaran baru berhasil disimpan.');
     }
 

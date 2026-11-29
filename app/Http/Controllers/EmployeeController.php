@@ -44,8 +44,18 @@ class EmployeeController extends Controller
 
         $roles = Role::where('store_id', $request->user()->store_id)->orderBy('name')->get();
         $assignableRoles = $roles->filter(fn (Role $role) => $request->user()->canAssignRole($role));
+        $editableRoles = $assignableRoles;
+        $editId = $request->query('edit', $request->session()->getOldInput('edit_employee_id'));
+        $editEmployee = null;
 
-        return view('employees.index', compact('employees', 'roles', 'assignableRoles', 'totalUsers', 'totalPegawai', 'totalAdmin', 'search', 'roleFilter'));
+        if ($editId && $request->user()->hasPermission('employees.update')) {
+            $editEmployee = User::with('accessRole')
+                ->where('store_id', $request->user()->store_id)
+                ->find($editId);
+            abort_if($editEmployee?->isOwner(), 404);
+        }
+
+        return view('employees.index', compact('employees', 'roles', 'assignableRoles', 'editableRoles', 'editEmployee', 'totalUsers', 'totalPegawai', 'totalAdmin', 'search', 'roleFilter'));
     }
 
     public function store(Request $request)
@@ -78,16 +88,6 @@ class EmployeeController extends Controller
 
         return redirect()->route('employees.index')
             ->with('success', 'Pegawai berhasil ditambahkan.');
-    }
-
-    public function edit(Request $request, User $employee)
-    {
-        abort_unless((int) $employee->store_id === (int) $request->user()->store_id, 404);
-        abort_if($employee->isOwner(), 403, 'Akun pemilik tidak dapat diubah dari daftar pegawai.');
-        $roles = Role::where('store_id', $request->user()->store_id)->orderBy('name')->get()
-            ->filter(fn (Role $role) => $request->user()->canAssignRole($role));
-
-        return view('employees.edit', compact('employee', 'roles'));
     }
 
     public function update(Request $request, User $employee)

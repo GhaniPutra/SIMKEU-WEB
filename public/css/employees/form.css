@@ -11,30 +11,21 @@
 }
 
 /* Edit pegawai memakai satu alur form dengan ruang yang cukup untuk bidang sandi. */
-.employee-edit-page { width: min(100%, 760px); }
+.employee-edit-page { width: 100%; }
 .employee-edit-page .employee-form-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .employee-edit-page .employee-form-card { padding: 22px; border-radius: 12px; }
 .employee-edit-page .employee-form-section-heading { margin-bottom: 18px; }
 .employee-edit-page .employee-photo-row { margin-bottom: 20px; }
 .employee-edit-page .employee-security-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.employee-edit-page .employee-form-actions { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--account-border); }
-#main-content .employee-edit-page .employee-button-primary,
-#main-content .employee-edit-page .employee-button-primary:hover { color: #fff !important; }
 .employee-edit-page .employee-form-section-heading p,
 .employee-edit-page .employee-photo-copy p,
 .employee-edit-page .employee-field small { color: #5f6f86; }
 .employee-edit-page .employee-input-wrap input::placeholder { color: #66758b; }
 .employee-edit-page .employee-button:focus-visible,
-.employee-edit-page .employee-back-link:focus-visible,
 .employee-edit-page .employee-password-toggle:focus-visible,
 .employee-edit-page .employee-photo-action:focus-within { outline-color: var(--account-blue); }
 
-.employee-page-heading { margin: 0 auto 22px; }
-.employee-back-link { display: inline-flex; min-height: 38px; align-items: center; gap: 8px; margin-bottom: 20px; color: #52627a; font-size: .82rem; font-weight: 600; text-decoration: none; }
-.employee-back-link:hover { color: var(--account-blue); }
 .employee-page-eyebrow { display: block; margin-bottom: 5px; color: #71809a; font-size: .68rem; font-weight: 750; letter-spacing: .12em; }
-.employee-page-heading h1 { margin: 0; color: var(--account-ink); font-size: clamp(1.45rem, 3vw, 1.9rem); font-weight: 750; letter-spacing: -.035em; }
-.employee-page-heading > p { margin: 7px 0 0; color: #63728a; font-size: .88rem; line-height: 1.55; }
 
 .employee-account-form { display: block; }
 .employee-form-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(290px, .75fr); align-items: start; gap: 18px; }
@@ -87,13 +78,12 @@
 .employee-form-errors h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: .84rem; }
 .employee-form-errors ul { margin: 0; padding-left: 22px; font-size: .76rem; line-height: 1.5; }
 
-.employee-form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 17px; padding: 15px 0 0; }
 .employee-button { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; gap: 8px; padding: 0 16px; border: 1px solid transparent; border-radius: 8px; font: inherit; font-size: .8rem; font-weight: 680; text-decoration: none; cursor: pointer; transition: background-color .16s ease, border-color .16s ease, color .16s ease; }
 .employee-button-primary { border-color: var(--account-blue); background: var(--account-blue); color: #fff; }
 .employee-button-primary:hover { border-color: var(--account-blue-dark); background: var(--account-blue-dark); color: #fff; }
 .employee-button-secondary { border-color: #d9e0eb; background: #fff; color: #52627a; }
 .employee-button-secondary:hover { border-color: #b9c6d8; background: #f8fafc; color: var(--account-ink); }
-.employee-button:focus-visible, .employee-back-link:focus-visible { outline: 3px solid rgb(36 89 211 / 30%); outline-offset: 2px; }
+.employee-button:focus-visible { outline: 3px solid rgb(36 89 211 / 30%); outline-offset: 2px; }
 
 @media (max-width: 760px) {
     .employee-form-layout { grid-template-columns: 1fr; }
@@ -101,14 +91,12 @@
 }
 
 @media (max-width: 520px) {
-    .employee-page-heading { margin-bottom: 17px; }
     .employee-form-card { padding: 18px 15px; }
     .employee-form-fields, .employee-security-fields { grid-template-columns: 1fr; }
     .employee-edit-page .employee-security-fields { grid-template-columns: 1fr; }
     .employee-field-wide { grid-column: auto; }
     .employee-photo-row { align-items: flex-start; padding: 12px; }
     .employee-photo-wrap { width: 64px; height: 64px; flex-basis: 64px; }
-    .employee-form-actions { flex-direction: column-reverse; }
     .employee-button { width: 100%; }
 }
 
@@ -116,17 +104,21 @@
     .employee-form-page *, .employee-form-page *::before, .employee-form-page *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
 
-.employee-create-modal .employee-create-drawer { position: fixed; top: 0; right: 0; bottom: 0; display: flex; width: min(660px, calc(100vw - 56px)); height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; align-items: stretch; transform: translateX(100%); }
-.modal.fade.employee-create-modal .employee-create-drawer { transition: transform 320ms cubic-bezier(.2,.75,.25,1); }
-.modal.show.employee-create-modal .employee-create-drawer { transform: translateX(0); }
-.employee-create-modal .modal-content { display: flex; min-height: 0; overflow: hidden; border: 1px solid #e2e8f1; border-right: 0; border-radius: 16px 0 0 16px; background: #f7f9fc; box-shadow: -16px 0 48px rgb(15 23 42 / 14%); }
-.employee-create-modal .modal-content > form { display: flex; min-height: 0; flex: 1; flex-direction: column; }
-.employee-create-modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 24px 15px; border-bottom: 1px solid #e6ebf2; background: #fff; }
-.employee-create-modal-header h2 { margin: 3px 0 0; color: #172943; font-size: 1.15rem; font-weight: 740; }
-.employee-create-modal-header p { margin: 4px 0 0; color: #64748b; font-size: .8rem; }
+.employee-side-sheet .employee-side-sheet-panel { position: fixed; inset: 0 0 0 auto; display: flex; width: min(660px, calc(100vw - 56px)); height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; align-items: stretch; }
+.employee-create-modal .employee-create-drawer { width: min(660px, calc(100vw - 56px)); }
+.employee-edit-modal .employee-side-sheet-panel { width: min(760px, 100vw); }
+.modal.fade.employee-side-sheet .employee-side-sheet-panel { transform: translateX(100%); transition: transform 180ms ease-out; }
+.modal.show.employee-side-sheet .employee-side-sheet-panel { transform: translateX(0); }
+.modal.fade.employee-side-sheet { opacity: 1; transition: opacity 180ms ease-out; }
+.employee-side-sheet .modal-content { display: flex; min-height: 0; overflow: hidden; border: 1px solid #e2e8f1; border-right: 0; border-radius: 14px 0 0 14px; background: #f7f9fc; box-shadow: -12px 0 36px rgb(15 23 42 / 14%); }
+.employee-side-sheet .modal-content > form { display: flex; min-height: 0; flex: 1; flex-direction: column; }
+.employee-side-sheet-header { display: flex; flex: 0 0 auto; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 24px 15px; border-bottom: 1px solid #e6ebf2; background: #fff; }
+.employee-side-sheet-header h2 { margin: 0; color: #172943; font-size: 1.08rem; font-weight: 700; }
+.employee-side-sheet-header p { margin: 4px 0 0; color: #5f6f86; font-size: .8rem; line-height: 1.5; }
 .employee-modal-close { display: grid; width: 40px; height: 40px; flex: 0 0 40px; place-items: center; border: 1px solid #e2e8f1; border-radius: 9px; background: #fff; color: #607089; cursor: pointer; }
 .employee-modal-close:hover { background: #f2f5fa; color: #172943; }
 .employee-create-modal-body { min-height: 0; max-height: none; flex: 1; overflow-y: auto; padding: 17px 20px; }
+.employee-edit-modal-body { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 22px 24px; }
 .employee-create-modal-form { width: 100%; }
 .employee-create-modal-form .employee-form-layout { grid-template-columns: minmax(0, 1fr); gap: 13px; }
 .employee-create-modal-form .employee-form-card { padding: 17px; }
@@ -135,30 +127,35 @@
 .employee-create-modal-form .employee-form-fields { gap: 13px 11px; }
 .employee-create-modal-form .employee-security-fields { grid-template-columns: 1fr; }
 .employee-create-modal-form .employee-security-note { margin-top: 13px; }
-.employee-create-modal-footer { display: flex; justify-content: flex-end; gap: 9px; padding: 13px 20px; border-top: 1px solid #e6ebf2; background: #fff; }
+.employee-side-sheet-footer { display: flex; flex: 0 0 auto; justify-content: flex-end; gap: 9px; padding: 13px 20px; border-top: 1px solid #e6ebf2; background: #fff; }
 .employee-cropper-host { --account-ink: #172943; --account-blue: #2459d3; --account-blue-dark: #1946ad; }
 .employee-create-modal .employee-form-errors { margin-bottom: 14px; }
 
 @media (max-width: 720px) {
+    .employee-side-sheet .employee-side-sheet-panel,
     .employee-create-modal .employee-create-drawer { width: min(580px, 100vw); }
+    .employee-edit-modal .employee-side-sheet-panel { width: min(640px, 100vw); }
     .employee-create-modal-form .employee-form-layout { grid-template-columns: 1fr; }
     .employee-create-modal-form .employee-security-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 520px) {
-    .employee-create-modal-header { padding: 16px; }
+    .employee-side-sheet-header { padding: calc(16px + env(safe-area-inset-top)) 16px 16px; }
     .employee-create-modal-body { padding: 12px; }
+    .employee-edit-modal-body { padding: 16px 12px; }
     .employee-create-modal-form .employee-form-card { padding: 15px 13px; }
     .employee-create-modal-form .employee-form-fields,
     .employee-create-modal-form .employee-security-fields { grid-template-columns: 1fr; }
     .employee-create-modal-form .employee-field-wide { grid-column: auto; }
-    .employee-create-modal-footer { padding: 11px 12px; }
-    .employee-create-modal-footer .employee-button { flex: 1; padding: 0 10px; }
+    .employee-side-sheet-footer { flex-direction: column-reverse; padding: 11px 12px calc(11px + env(safe-area-inset-bottom)); }
+    .employee-side-sheet-footer .employee-button { width: 100%; }
     .employee-create-modal .modal-content { border-radius: 0; }
+    .employee-edit-modal .modal-content { border-radius: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .modal.fade.employee-create-modal .employee-create-drawer { transition-duration: .01ms; }
+    .modal.fade.employee-side-sheet { transition-duration: .01ms; }
+    .modal.fade.employee-side-sheet .employee-side-sheet-panel { transition-duration: .01ms; }
 }
 
 /* Modal dipindahkan ke body oleh app-animations.js, jadi token cropper ditetapkan langsung. */

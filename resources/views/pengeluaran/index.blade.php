@@ -21,6 +21,10 @@
 <link rel="stylesheet" href="{{ asset('css/pengeluaran/index.css') }}">
 @endsection
 
+@section('page-css')
+<link rel="stylesheet" href="{{ asset('css/pengeluaran/create-drawer.css') }}?v=1">
+@endsection
+
 {{-- ============================================================
      SECTION CONTENT — Isi utama halaman pengeluaran
 ============================================================ --}}
@@ -98,9 +102,9 @@
                     Buka form input pengeluaran baru untuk mencatat biaya operasional.
                 </p>
             </div>
-            @if(Auth::user()->hasPermission('expenses.create'))<a href="{{ route('pengeluaran.create') }}" class="btn-qa btn-qa-primary">
-                <i class="fas fa-plus"></i> Input Pengeluaran
-            </a>@endif
+            @if(Auth::user()->hasPermission('expenses.create'))<button type="button" class="btn-qa btn-qa-primary" data-bs-toggle="modal" data-bs-target="#expenseCreateDrawer" aria-haspopup="dialog">
+                <i class="fas fa-plus" aria-hidden="true"></i> Input Pengeluaran
+            </button>@endif
         </div>
     </div>
 </div>
@@ -382,6 +386,10 @@
      >
 </div>
 
+@if(Auth::user()->hasPermission('expenses.create'))
+    @include('pengeluaran._create-drawer', ['autoOpen' => false, 'returnUrl' => null])
+@endif
+
 @endsection
 
 {{-- ============================================================
@@ -392,4 +400,5 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="{{ asset('js/financial-bar-zoom.js') }}"></script>
 <script src="{{ asset('js/pengeluaran/index.js') }}"></script>
+<script src="{{ asset('js/pengeluaran/create-drawer.js') }}?v=1"></script>
 @endsection
