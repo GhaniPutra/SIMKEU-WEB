@@ -10,7 +10,7 @@
 @endsection
 
 @section('page-css')
-    <link rel="stylesheet" href="{{ asset('css/employees/form.css') }}?v=12">
+    <link rel="stylesheet" href="{{ asset('css/employees/form.css') }}?v=14">
     <link rel="stylesheet" href="{{ asset('css/settings/profile.css') }}?v=14">
 @endsection
 
@@ -206,7 +206,6 @@
                     <input type="hidden" name="edit_employee_id" value="{{ old('edit_employee_id', $editEmployee?->id) }}">
                     <header class="employee-side-sheet-header">
                         <div>
-                            <span class="employee-page-eyebrow">AKUN PEGAWAI</span>
                             <h2 id="employee-edit-title">Edit pegawai</h2>
                             <p>Perbarui profil, foto, role akses, atau kata sandi pegawai.</p>
                         </div>

@@ -18,7 +18,6 @@
             <span class="employee-form-icon" aria-hidden="true"><i class="fas fa-id-card"></i></span>
             <div>
                 <h2 id="{{ $fieldPrefix }}-profile-title">Profil pegawai</h2>
-                @if($isEditing)<p>Informasi yang digunakan untuk mengenali akun.</p>@endif
             </div>
         </div>
 
@@ -72,7 +71,7 @@
         <div class="employee-form-section-heading">
             <span class="employee-form-icon employee-form-icon-security" aria-hidden="true"><i class="fas fa-shield-halved"></i></span>
             <div>
-                <h2 id="{{ $fieldPrefix }}-security-title">{{ $isEditing ? 'Keamanan akun' : 'Kata sandi' }}</h2>
+                <h2 id="{{ $fieldPrefix }}-security-title">Kata sandi</h2>
                 @if($isEditing)<p>Ganti kata sandi hanya jika diperlukan.</p>@endif
             </div>
         </div>
