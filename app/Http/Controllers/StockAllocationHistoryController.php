@@ -5,9 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\StockAllocation;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Support\PeriodFilter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rule;
 
 class StockAllocationHistoryController extends Controller
@@ -16,6 +16,9 @@ class StockAllocationHistoryController extends Controller
     {
         $storeId = $request->user()->store_id;
         abort_unless($storeId, 403);
+
+        ['periodLabel' => $periodLabel, 'periodStart' => $periodStart, 'periodEnd' => $periodEnd]
+            = PeriodFilter::resolveFromRequest($request);
 
         $filters = $request->validate([
             'employee_id' => [
@@ -36,15 +39,7 @@ class StockAllocationHistoryController extends Controller
                 StockMovement::TYPE_MANUAL_WITHDRAWAL,
                 StockMovement::TYPE_AUTO_RETURN,
             ])],
-            'start_date' => ['nullable', 'date_format:Y-m-d'],
-            'end_date' => ['nullable', 'date_format:Y-m-d'],
         ]);
-
-        if (! empty($filters['start_date']) && ! empty($filters['end_date']) && $filters['end_date'] < $filters['start_date']) {
-            throw ValidationException::withMessages([
-                'end_date' => 'Tanggal akhir harus sama dengan atau setelah tanggal mulai.',
-            ]);
-        }
 
         $allocationRows = DB::table('stock_allocations as a')
             ->join('users as employees', 'employees.id', '=', 'a.employee_user_id')
@@ -60,8 +55,10 @@ class StockAllocationHistoryController extends Controller
             ->when(! empty($filters['employee_id']), fn ($query) => $query->where('a.employee_user_id', $filters['employee_id']))
             ->when(! empty($filters['status']) && $filters['status'] !== StockMovement::STATUS_COMPLETED, fn ($query) => $query->where('a.status', $filters['status']))
             ->when(($filters['type'] ?? null) === StockMovement::TYPE_MANUAL_WITHDRAWAL || ($filters['type'] ?? null) === StockMovement::TYPE_AUTO_RETURN || ($filters['status'] ?? null) === StockMovement::STATUS_COMPLETED, fn ($query) => $query->whereRaw('1 = 0'))
-            ->when(! empty($filters['start_date']), fn ($query) => $query->whereDate(DB::raw('COALESCE(a.resolved_at, a.reviewed_at, a.created_at)'), '>=', $filters['start_date']))
-            ->when(! empty($filters['end_date']), fn ($query) => $query->whereDate(DB::raw('COALESCE(a.resolved_at, a.reviewed_at, a.created_at)'), '<=', $filters['end_date']));
+            ->when($periodStart && $periodEnd, fn ($query) => $query->whereBetween(
+                DB::raw('COALESCE(a.resolved_at, a.reviewed_at, a.created_at)'),
+                [$periodStart, $periodEnd]
+            ));
 
         $movementRows = DB::table('stock_movements as m')
             ->join('users as employees', 'employees.id', '=', 'm.employee_user_id')
@@ -75,8 +72,7 @@ class StockAllocationHistoryController extends Controller
             ->when(! empty($filters['employee_id']), fn ($query) => $query->where('m.employee_user_id', $filters['employee_id']))
             ->when(! empty($filters['type']), fn ($query) => $query->where('m.movement_type', $filters['type']))
             ->when(! empty($filters['status']) && $filters['status'] !== StockMovement::STATUS_COMPLETED, fn ($query) => $query->whereRaw('1 = 0'))
-            ->when(! empty($filters['start_date']), fn ($query) => $query->whereDate('m.occurred_at', '>=', $filters['start_date']))
-            ->when(! empty($filters['end_date']), fn ($query) => $query->whereDate('m.occurred_at', '<=', $filters['end_date']));
+            ->when($periodStart && $periodEnd, fn ($query) => $query->whereBetween('m.occurred_at', [$periodStart, $periodEnd]));
 
         $rows = $allocationRows->unionAll($movementRows);
         $allocations = DB::query()->fromSub($rows, 'stock_history')
@@ -91,8 +87,11 @@ class StockAllocationHistoryController extends Controller
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        $store = $request->user()->store;
-
-        return view('stock_allocations.history', compact('allocations', 'employees', 'filters', 'store'));
+        return view('stock_allocations.history', compact(
+            'allocations',
+            'employees',
+            'filters',
+            'periodLabel'
+        ));
     }
 }

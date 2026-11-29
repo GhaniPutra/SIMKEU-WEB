@@ -176,6 +176,7 @@
                 return path === '/' || path === '/dashboard' || path === '/activities'
                     || path === '/pemasukan' || path.startsWith('/pemasukan/')
                     || path === '/pengeluaran' || path.startsWith('/pengeluaran/')
+                    || path === '/stock-allocations/history'
                     || /^\/employees\/[^/]+\/(manage|sales-dashboard)$/.test(path);
             }
 

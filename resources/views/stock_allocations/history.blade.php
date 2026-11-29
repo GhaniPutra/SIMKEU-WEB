@@ -6,20 +6,25 @@
 
 @section('css')
     <link rel="stylesheet" href="{{ asset('css/dashboard/dashboard.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/stock_allocations/history.css') }}?v=9">
+    <link rel="stylesheet" href="{{ asset('css/stock_allocations/history.css') }}?v=10">
 @endsection
 
 @section('content')
-    <section class="distribution-history content-card" aria-labelledby="distribution-history-title">
+    @php $hasMovementFilters = collect($filters)->filter()->isNotEmpty(); @endphp
+
+    <section class="distribution-history content-card" aria-labelledby="distribution-history-table-title">
         <header class="distribution-history__header">
-            <div class="distribution-history__heading">
-                <span class="distribution-history__icon" aria-hidden="true"><i class="fas fa-truck-fast"></i></span>
-                <h2 id="distribution-history-title">Riwayat Pergerakan Stok</h2>
-            </div>
-            <span class="distribution-history__count">{{ number_format($allocations->total()) }} data</span>
+            <h2 id="distribution-history-table-title">Catatan pergerakan</h2>
+            <span class="distribution-history__count">{{ number_format($allocations->total()) }} catatan</span>
         </header>
 
-        <form method="GET" action="{{ route('stock-allocations.history') }}" class="distribution-history__filters">
+        <form
+            id="distribution-history-filters"
+            method="GET"
+            action="{{ route('stock-allocations.history') }}"
+            class="distribution-history__filters"
+            aria-label="Filter riwayat pergerakan stok"
+        >
             <label class="distribution-history__field">
                 <span>Pegawai</span>
                 <select name="employee_id">
@@ -29,6 +34,7 @@
                     @endforeach
                 </select>
             </label>
+
             <label class="distribution-history__field">
                 <span>Jenis pergerakan</span>
                 <select name="type">
@@ -38,6 +44,7 @@
                     <option value="auto_return" @selected(($filters['type'] ?? '') === 'auto_return')>Pengembalian otomatis</option>
                 </select>
             </label>
+
             <label class="distribution-history__field">
                 <span>Status</span>
                 <select name="status">
@@ -54,36 +61,46 @@
                     @endforeach
                 </select>
             </label>
-            <label class="distribution-history__field">
-                <span>Dari tanggal</span>
-                <input type="date" name="start_date" value="{{ $filters['start_date'] ?? '' }}">
-            </label>
-            <label class="distribution-history__field">
-                <span>Sampai tanggal</span>
-                <input type="date" name="end_date" value="{{ $filters['end_date'] ?? '' }}">
-            </label>
-            <button type="submit" class="distribution-history__apply"><i class="fas fa-filter" aria-hidden="true"></i> Terapkan</button>
-            @if(collect($filters)->filter()->isNotEmpty())
-                <a class="distribution-history__reset" href="{{ route('stock-allocations.history') }}">Reset</a>
-            @endif
+
+            <div class="distribution-history__actions {{ $hasMovementFilters ? 'has-reset' : '' }}">
+                <button type="submit" class="distribution-history__apply">
+                    <i class="fas fa-filter" aria-hidden="true"></i>
+                    <span data-filter-label>Terapkan filter</span>
+                    <span data-filter-loading hidden>Memuat...</span>
+                </button>
+
+                @if($hasMovementFilters)
+                    <a
+                        class="distribution-history__reset"
+                        href="{{ route('stock-allocations.history') }}"
+                        aria-label="Hapus filter pegawai, jenis, dan status"
+                    >Reset filter</a>
+                @endif
+
+                <span class="visually-hidden" data-filter-status role="status" aria-live="polite"></span>
+            </div>
         </form>
 
-        <div class="distribution-history__table-wrap">
-            <table class="distribution-history__table">
+        <div class="distribution-history__table-wrap" role="region" aria-labelledby="distribution-history-table-title" tabindex="0">
+            <table class="distribution-history__table {{ $allocations->isEmpty() ? 'distribution-history__table--empty' : '' }}">
+                <caption class="visually-hidden">Daftar catatan pergerakan stok</caption>
                 <thead>
                     <tr>
-                        <th>Waktu</th>
-                        <th>Pegawai</th>
-                        <th>Produk</th>
-                        <th>Jenis</th>
-                        <th>Jumlah</th>
-                        <th>Status</th>
-                        <th>Pelaku</th>
+                        <th scope="col">Waktu</th>
+                        <th scope="col">Pegawai</th>
+                        <th scope="col">Produk</th>
+                        <th scope="col">Jenis</th>
+                        <th scope="col">Jumlah</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Pelaku</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($allocations as $allocation)
                         @php
+                            $occurredAt = $allocation->occurred_at
+                                ? \Illuminate\Support\Carbon::parse($allocation->occurred_at, 'UTC')->timezone(config('app.timezone'))
+                                : null;
                             $status = match ($allocation->status) {
                                 'pending' => 'Menunggu konfirmasi',
                                 'accepted' => 'Diterima',
@@ -100,16 +117,25 @@
                             };
                         @endphp
                         <tr>
-                            <td>{{ $allocation->occurred_at ? \Illuminate\Support\Carbon::parse($allocation->occurred_at, 'UTC')->timezone('Asia/Jakarta')->format('d M Y, H:i') : '—' }}</td>
+                            <td>
+                                <time @if($occurredAt) datetime="{{ $occurredAt->toIso8601String() }}" @endif>
+                                    {{ $occurredAt?->format('d M Y, H:i') ?? 'Waktu tidak tercatat' }}
+                                </time>
+                            </td>
                             <td>{{ $allocation->employee_name ?? 'Pegawai tidak tersedia' }}</td>
                             <td>{{ $allocation->product_name ?? 'Produk tidak tersedia' }}</td>
                             <td>{{ $typeLabel }}</td>
                             <td>{{ number_format((int) $allocation->quantity) }} {{ $allocation->product_unit }}</td>
-                            <td><span class="distribution-history__badge distribution-history__badge--{{ $allocation->status }} status-color" data-status-color="{{ $allocation->status }}">{{ $status }}</span></td>
-                            <td>{{ $allocation->actor_name ?? ($allocation->movement_type === 'auto_return' ? 'Sistem' : '—') }}</td>
+                            <td><span class="distribution-history__badge status-color" data-status-color="{{ $allocation->status }}">{{ $status }}</span></td>
+                            <td>{{ $allocation->actor_name ?? ($allocation->movement_type === 'auto_return' ? 'Sistem' : 'Tidak tercatat') }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="distribution-history__empty">Belum ada riwayat pergerakan stok yang sesuai.</td></tr>
+                        <tr>
+                            <td colspan="7" class="distribution-history__empty">
+                                <strong>{{ $hasMovementFilters ? 'Tidak ada pergerakan yang cocok' : 'Belum ada pergerakan untuk periode ini' }}</strong>
+                                <span>{{ $hasMovementFilters ? 'Ubah atau hapus filter pegawai, jenis, dan status.' : 'Catatan pergerakan stok akan tampil di sini saat tersedia.' }}</span>
+                            </td>
+                        </tr>
                     @endforelse
                 </tbody>
             </table>
@@ -119,4 +145,18 @@
             <div class="distribution-history__pagination">{{ $allocations->links('pagination::bootstrap-5') }}</div>
         @endif
     </section>
+
+    <script>
+        document.getElementById('distribution-history-filters')?.addEventListener('submit', (event) => {
+            const form = event.currentTarget;
+            const button = form.querySelector('button[type="submit"]');
+            if (!button) return;
+
+            button.disabled = true;
+            button.setAttribute('aria-busy', 'true');
+            button.querySelector('[data-filter-label]').hidden = true;
+            button.querySelector('[data-filter-loading]').hidden = false;
+            form.querySelector('[data-filter-status]').textContent = 'Memuat riwayat pergerakan stok.';
+        });
+    </script>
 @endsection
