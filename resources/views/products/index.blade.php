@@ -26,6 +26,7 @@
 @section('css')
     {{-- Link ke file CSS eksternal untuk halaman produk --}}
     <link rel="stylesheet" href="{{ asset('css/products/index.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/products/create.css') }}?v=2">
 @endsection
 
 {{-- =====================================================
@@ -104,11 +105,11 @@
                 <i class="fas fa-table-list"></i>
                 Stok Utama
             </span>
-            {{-- Tombol untuk membuka halaman form tambah produk --}}
-            @if(Auth::user()->hasPermission('products.create'))<a href="{{ route('products.create') }}" class="btn-add">
+            {{-- Tombol membuka drawer form tambah produk --}}
+            @if(Auth::user()->hasPermission('products.create'))<button type="button" class="btn-add" data-bs-toggle="modal" data-bs-target="#productCreateModal" aria-haspopup="dialog" aria-controls="productCreateModal">
                 <i class="fas fa-plus"></i>
                 Tambah Produk
-            </a>@endif
+            </button>@endif
         </div>
 
         {{-- ============================================================
@@ -261,12 +262,24 @@
                                 <td>
                                     <div style="display:flex;gap:5px;align-items:center;">
 
-                                        {{-- Tombol Edit: arahkan ke halaman form edit --}}
-                                        @if(Auth::user()->hasPermission('products.update'))<a href="{{ route('products.edit', $product->id) }}"
+                                        {{-- Tombol Edit membuka drawer dengan data produk saat ini --}}
+                                        @if(Auth::user()->hasPermission('products.update'))<button type="button"
                                            class="btn-action edit"
-                                           title="Edit Produk">
+                                           title="Edit produk {{ $product->name }}" aria-label="Edit produk {{ $product->name }}"
+                                           data-product-edit-trigger
+                                           data-product-id="{{ $product->id }}"
+                                           data-product-name="{{ $product->name }}"
+                                           data-product-category="{{ $product->category_id }}"
+                                           data-product-buy-price="{{ $product->buy_price }}"
+                                           data-product-sell-price="{{ $product->sell_price }}"
+                                           data-product-tax-rate="{{ $product->tax_rate }}"
+                                           data-product-discount-rate="{{ $product->discount_rate }}"
+                                           data-product-stock="{{ $product->stock }}"
+                                           data-product-unit="{{ $product->unit }}"
+                                           data-product-image="{{ $product->image ? asset('storage/' . $product->image) : '' }}"
+                                           aria-haspopup="dialog" aria-controls="productEditModal">
                                             <i class="fas fa-pencil"></i>
-                                        </a>@endif
+                                        </button>@endif
 
                                         {{-- Tombol Sesuaikan Stok: buka modal --}}
                                         @if(Auth::user()->hasPermission('products.stock.adjust'))<button
@@ -311,7 +324,7 @@
                                     @if($search || $categoryFilter)
                                         Tidak ada produk yang cocok dengan filter yang dipilih.
                                     @else
-                                        Belum ada produk.@if(Auth::user()->hasPermission('products.create')) <a href="{{ route('products.create') }}" style="color:var(--primary);">Tambah produk pertama</a>.@endif
+                                        Belum ada produk.@if(Auth::user()->hasPermission('products.create')) <button type="button" class="empty-add-product" data-bs-toggle="modal" data-bs-target="#productCreateModal" aria-haspopup="dialog" aria-controls="productCreateModal">Tambah produk pertama</button>.@endif
                                     @endif
                                 </td>
                             </tr>
@@ -391,6 +404,65 @@
         </div>
     </div>
 
+    @php($isEditFormPost = $productFormContext === 'edit')
+    @php($isCreateFormPost = $productFormContext === 'create')
+    @php($noProductErrors = new \Illuminate\Support\MessageBag())
+
+    @if(Auth::user()->hasPermission('products.create'))
+        <div class="modal fade product-side-sheet" id="productCreateModal" tabindex="-1" aria-labelledby="product-create-title" aria-hidden="true"
+            data-inline-modal data-auto-open="{{ $isCreateFormPost || request()->query('create') === '1' ? 'true' : 'false' }}">
+            <div class="modal-dialog product-side-sheet-panel">
+                <div class="modal-content">
+                    <section class="product-create-page">
+                        <header class="pc-drawer-header">
+                            <div>
+                                <h2 id="product-create-title">Tambah produk</h2>
+                                <p>Masukkan informasi produk, harga, dan stok awal.</p>
+                            </div>
+                            <button type="button" class="pc-modal-close" data-bs-dismiss="modal" aria-label="Tutup form tambah produk"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                        </header>
+                        @include('products._form', [
+                            'isEditing' => false,
+                            'formPrefix' => 'product-create',
+                            'formAction' => route('products.store'),
+                            'formErrors' => $isCreateFormPost ? $errors : $noProductErrors,
+                            'useOldInput' => $isCreateFormPost,
+                            'dismissOnCancel' => true,
+                        ])
+                    </section>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    @if(Auth::user()->hasPermission('products.update'))
+        <div class="modal fade product-side-sheet" id="productEditModal" tabindex="-1" aria-labelledby="product-edit-title" aria-hidden="true"
+            data-inline-modal data-auto-open="{{ $editProduct && ($isEditFormPost || request()->query('edit')) ? 'true' : 'false' }}">
+            <div class="modal-dialog product-side-sheet-panel">
+                <div class="modal-content">
+                    <section class="product-create-page">
+                        <header class="pc-drawer-header">
+                            <div>
+                                <h2 id="product-edit-title">Edit produk</h2>
+                                <p data-product-edit-subtitle>{{ $editProduct?->name ?? 'Perbarui informasi produk.' }}</p>
+                            </div>
+                            <button type="button" class="pc-modal-close" data-bs-dismiss="modal" aria-label="Tutup form edit produk"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                        </header>
+                        @include('products._form', [
+                            'product' => $editProduct,
+                            'isEditing' => true,
+                            'formPrefix' => 'product-edit',
+                            'formAction' => $editProduct ? route('products.update', $editProduct) : route('products.index'),
+                            'formErrors' => $isEditFormPost ? $errors : $noProductErrors,
+                            'useOldInput' => $isEditFormPost,
+                            'dismissOnCancel' => true,
+                        ])
+                    </section>
+                </div>
+            </div>
+        </div>
+    @endif
+
     @else
         @include('categories._panel')
     @endif
@@ -403,4 +475,7 @@
 @section('js')
     {{-- Script eksternal halaman produk (defer agar DOM tersedia) --}}
     <script src="{{ asset('js/products/index.js') }}" defer></script>
+    @if($activeTab === 'produk')
+        <script src="{{ asset('js/products/form.js') }}?v=2" defer></script>
+    @endif
 @endsection

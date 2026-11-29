@@ -102,6 +102,13 @@ class ProductController extends Controller
 
         // Ambil semua kategori untuk dropdown filter
         $categories = Category::orderBy('name')->get();
+        $productFormContext = $request->session()->getOldInput('product_form');
+        $editId = $request->query('edit', $request->session()->getOldInput('edit_product_id'));
+        $editProduct = null;
+
+        if ($editId && $request->user()->hasPermission('products.update')) {
+            $editProduct = Product::with('category')->findOrFail($editId);
+        }
 
         // Kirim semua data ke view halaman produk
         return view('products.index', compact(
@@ -114,7 +121,9 @@ class ProductController extends Controller
             'search',
             'categoryFilter',
             'categorySearch',
-            'activeTab'
+            'activeTab',
+            'productFormContext',
+            'editProduct'
         ));
     }
 
@@ -123,12 +132,17 @@ class ProductController extends Controller
     // =====================================================================
 
     /**
-     * Menampilkan form untuk membuat produk baru.
+     * Mengarahkan ke drawer produk atau membuka drawer mandiri untuk akun create-only.
      *
-     * @return \Illuminate\View\View
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\RedirectResponse|\Illuminate\View\View
      */
-    public function create()
+    public function create(Request $request)
     {
+        if ($request->user()->hasPermission('products.view') && $request->user()->hasPermission('dashboard.view')) {
+            return redirect()->route('products.index', ['create' => 1]);
+        }
+
         // Ambil semua kategori untuk ditampilkan di dropdown form
         $categories = Category::orderBy('name')->get();
 
@@ -177,26 +191,11 @@ class ProductController extends Controller
         StoreDataChanged::dispatch($request->user()->store_id, ['inventory']);
 
         // Redirect ke halaman daftar produk dengan pesan sukses
-        return redirect()->route($request->user()->hasPermission('products.view') ? 'products.index' : 'products.create')
+        $canViewProducts = $request->user()->hasPermission('products.view')
+            && $request->user()->hasPermission('dashboard.view');
+
+        return redirect()->route($canViewProducts ? 'products.index' : 'products.create')
             ->with('success', 'Produk berhasil ditambahkan.');
-    }
-
-    // =====================================================================
-    // EDIT — Menampilkan form edit produk
-    // =====================================================================
-
-    /**
-     * Menampilkan form untuk mengedit produk yang sudah ada.
-     *
-     * @param  \App\Models\Product  $product  Produk yang akan diedit (route model binding)
-     * @return \Illuminate\View\View
-     */
-    public function edit(Product $product)
-    {
-        // Ambil semua kategori untuk dropdown
-        $categories = Category::orderBy('name')->get();
-
-        return view('products.edit', compact('product', 'categories'));
     }
 
     // =====================================================================
