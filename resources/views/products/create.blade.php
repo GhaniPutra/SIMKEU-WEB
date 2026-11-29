@@ -5,7 +5,7 @@
 @section('breadcrumb', 'Manajemen / Produk & Stok / Tambah')
 
 @section('css')
-    <link rel="stylesheet" href="{{ asset('css/products/create.css') }}?v=6">
+    <link rel="stylesheet" href="{{ asset('css/products/create.css') }}?v=7">
 @endsection
 
 @section('content')

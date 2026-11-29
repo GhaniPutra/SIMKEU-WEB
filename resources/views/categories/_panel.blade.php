@@ -105,60 +105,78 @@
     @endif
 </div>
 
-@if(Auth::user()->hasPermission('categories.create'))<div class="modal fade category-modal" id="categoryAddModal" tabindex="-1" aria-labelledby="categoryAddTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+@if(Auth::user()->hasPermission('categories.create'))<div class="modal fade product-side-sheet category-side-sheet" id="categoryAddModal" tabindex="-1" aria-labelledby="categoryAddTitle" aria-hidden="true">
+    <div class="modal-dialog product-side-sheet-panel category-side-sheet-panel">
         <div class="modal-content">
-            <form method="POST" action="{{ route('categories.store', request()->query()) }}">
-                @csrf
-                <input type="hidden" name="_category_modal" value="add">
-                <div class="modal-header">
-                    <h2 class="modal-title fs-5" id="categoryAddTitle"><i class="fas fa-plus"></i> Tambah Kategori</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
-                </div>
-                <div class="modal-body">
-                    <label class="category-modal-label" for="categoryAddName">Nama Kategori <span>*</span></label>
-                    <input id="categoryAddName" class="form-control category-modal-input" type="text" name="name"
-                           value="{{ old('_category_modal') === 'add' ? old('name') : '' }}"
-                           maxlength="100" required>
-                    <label class="category-modal-label" for="categoryAddDescription">Deskripsi (opsional)</label>
-                    <textarea id="categoryAddDescription" class="form-control category-modal-input" name="description"
-                              maxlength="500" rows="3">{{ old('_category_modal') === 'add' ? old('description') : '' }}</textarea>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn-modal-cancel" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn-modal-save"><i class="fas fa-floppy-disk"></i><span>Simpan Kategori</span></button>
-                </div>
-            </form>
+            <section class="product-create-page">
+                <header class="pc-drawer-header">
+                    <div>
+                        <h2 id="categoryAddTitle">Tambah kategori</h2>
+                        <p>Buat kategori untuk mengelompokkan produk.</p>
+                    </div>
+                    <button type="button" class="pc-modal-close" data-bs-dismiss="modal" aria-label="Tutup form tambah kategori"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                </header>
+                <form class="pc-form" method="POST" action="{{ route('categories.store', request()->query()) }}">
+                    @csrf
+                    <input type="hidden" name="_category_modal" value="add">
+                    <div class="category-drawer-body">
+                        <div class="pc-field">
+                            <label class="pc-field-label" for="categoryAddName">Nama kategori <span class="pc-required">*</span></label>
+                            <input id="categoryAddName" class="pc-input" type="text" name="name"
+                                   value="{{ old('_category_modal') === 'add' ? old('name') : '' }}"
+                                   maxlength="100" required>
+                        </div>
+                        <div class="pc-field">
+                            <label class="pc-field-label" for="categoryAddDescription">Deskripsi <span class="pc-optional">(opsional)</span></label>
+                            <textarea id="categoryAddDescription" class="pc-input category-drawer-description" name="description"
+                                      maxlength="500" rows="4">{{ old('_category_modal') === 'add' ? old('description') : '' }}</textarea>
+                        </div>
+                    </div>
+                    <div class="pc-form-actions">
+                        <button type="button" class="pc-action-button pc-action-button--secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="pc-action-button pc-action-button--primary"><i class="fas fa-floppy-disk" aria-hidden="true"></i> Simpan kategori</button>
+                    </div>
+                </form>
+            </section>
         </div>
     </div>
 </div>@endif
 
-@if(Auth::user()->hasPermission('categories.update'))<div class="modal fade category-modal" id="categoryEditModal" tabindex="-1" aria-labelledby="categoryEditTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+@if(Auth::user()->hasPermission('categories.update'))<div class="modal fade product-side-sheet category-side-sheet" id="categoryEditModal" tabindex="-1" aria-labelledby="categoryEditTitle" aria-hidden="true">
+    <div class="modal-dialog product-side-sheet-panel category-side-sheet-panel">
         <div class="modal-content">
-            <form method="POST" action="" id="categoryEditForm">
-                @csrf
-                @method('PUT')
-                <input type="hidden" name="_category_modal" value="edit">
-                <input type="hidden" name="_category_id" value="{{ old('_category_modal') === 'edit' ? old('_category_id') : '' }}">
-                <div class="modal-header">
-                    <h2 class="modal-title fs-5" id="categoryEditTitle"><i class="fas fa-pen"></i> Edit Kategori</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
-                </div>
-                <div class="modal-body">
-                    <label class="category-modal-label" for="categoryEditName">Nama Kategori <span>*</span></label>
-                    <input id="categoryEditName" class="form-control category-modal-input" type="text" name="name"
-                           value="{{ old('_category_modal') === 'edit' ? old('name') : '' }}"
-                           maxlength="100" required>
-                    <label class="category-modal-label" for="categoryEditDescription">Deskripsi (opsional)</label>
-                    <textarea id="categoryEditDescription" class="form-control category-modal-input" name="description"
-                              maxlength="500" rows="3">{{ old('_category_modal') === 'edit' ? old('description') : '' }}</textarea>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn-modal-cancel" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn-modal-save"><i class="fas fa-floppy-disk"></i> Simpan Perubahan</button>
-                </div>
-            </form>
+            <section class="product-create-page">
+                <header class="pc-drawer-header">
+                    <div>
+                        <h2 id="categoryEditTitle">Edit kategori</h2>
+                        <p>Perbarui nama atau deskripsi kategori.</p>
+                    </div>
+                    <button type="button" class="pc-modal-close" data-bs-dismiss="modal" aria-label="Tutup form edit kategori"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                </header>
+                <form class="pc-form" method="POST" action="" id="categoryEditForm">
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="_category_modal" value="edit">
+                    <input type="hidden" name="_category_id" value="{{ old('_category_modal') === 'edit' ? old('_category_id') : '' }}">
+                    <div class="category-drawer-body">
+                        <div class="pc-field">
+                            <label class="pc-field-label" for="categoryEditName">Nama kategori <span class="pc-required">*</span></label>
+                            <input id="categoryEditName" class="pc-input" type="text" name="name"
+                                   value="{{ old('_category_modal') === 'edit' ? old('name') : '' }}"
+                                   maxlength="100" required>
+                        </div>
+                        <div class="pc-field">
+                            <label class="pc-field-label" for="categoryEditDescription">Deskripsi <span class="pc-optional">(opsional)</span></label>
+                            <textarea id="categoryEditDescription" class="pc-input category-drawer-description" name="description"
+                                      maxlength="500" rows="4">{{ old('_category_modal') === 'edit' ? old('description') : '' }}</textarea>
+                        </div>
+                    </div>
+                    <div class="pc-form-actions">
+                        <button type="button" class="pc-action-button pc-action-button--secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="pc-action-button pc-action-button--primary"><i class="fas fa-floppy-disk" aria-hidden="true"></i> Simpan perubahan</button>
+                    </div>
+                </form>
+            </section>
         </div>
     </div>
 </div>@endif

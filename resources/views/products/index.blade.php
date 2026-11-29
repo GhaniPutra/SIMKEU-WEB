@@ -26,7 +26,7 @@
 @section('css')
     {{-- Link ke file CSS eksternal untuk halaman produk --}}
     <link rel="stylesheet" href="{{ asset('css/products/index.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/products/create.css') }}?v=6">
+    <link rel="stylesheet" href="{{ asset('css/products/create.css') }}?v=7">
 @endsection
 
 {{-- =====================================================
