@@ -10,7 +10,7 @@
 @endsection
 
 @section('page-css')
-    <link rel="stylesheet" href="{{ asset('css/employees/form.css') }}?v=14">
+    <link rel="stylesheet" href="{{ asset('css/employees/form.css') }}?v=15">
     <link rel="stylesheet" href="{{ asset('css/settings/profile.css') }}?v=14">
 @endsection
 

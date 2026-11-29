@@ -42,6 +42,8 @@
 .employee-photo img { width: 100%; height: 100%; object-fit: cover; }
 .employee-photo img[hidden], .employee-photo [hidden] { display: none !important; }
 .employee-photo-action { position: absolute; right: -4px; bottom: -3px; display: grid; width: 30px; height: 30px; place-items: center; border: 2px solid #fff; border-radius: 50%; background: var(--account-blue); color: #fff; cursor: pointer; font-size: .7rem; }
+.employee-create-modal .employee-photo-action:not(.employee-photo-remove) i,
+.employee-edit-modal .employee-photo-action:not(.employee-photo-remove) i { color: #fff !important; }
 .employee-photo-action:hover { background: var(--account-blue-dark); }
 .employee-photo-remove { right: auto; bottom: -3px; left: -4px; background: #a63e49; }
 .employee-photo-action input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; }
