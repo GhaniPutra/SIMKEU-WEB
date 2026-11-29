@@ -104,7 +104,11 @@ class ProductController extends Controller
         $categories = Category::orderBy('name')->get();
         $productFormContext = $request->session()->getOldInput('product_form');
         $editId = $request->query('edit', $request->session()->getOldInput('edit_product_id'));
+        $stockFormProductId = $request->session()->getOldInput('stock_adjustment_form') === '1'
+            ? $request->session()->getOldInput('stock_product_id')
+            : null;
         $editProduct = null;
+        $stockFormProduct = $stockFormProductId ? Product::findOrFail($stockFormProductId) : null;
 
         if ($editId && $request->user()->hasPermission('products.update')) {
             $editProduct = Product::with('category')->findOrFail($editId);
@@ -123,7 +127,8 @@ class ProductController extends Controller
             'categorySearch',
             'activeTab',
             'productFormContext',
-            'editProduct'
+            'editProduct',
+            'stockFormProduct'
         ));
     }
 
@@ -284,6 +289,11 @@ class ProductController extends Controller
      */
     public function adjustStock(Request $request, Product $product)
     {
+        $request->merge([
+            'stock_adjustment_form' => '1',
+            'stock_product_id' => $product->id,
+        ]);
+
         // Validasi input penyesuaian stok
         $data = $request->validate([
             // Angka penyesuaian: boleh positif (tambah) atau negatif (kurangi)
@@ -309,7 +319,9 @@ class ProductController extends Controller
         });
 
         if ($newStock === null) {
-            return redirect()->back()->with('error', 'Stok tidak mencukupi. Pengurangan melebihi stok yang tersedia.');
+            return redirect()->back()
+                ->withInput()
+                ->withErrors(['adjustment' => 'Stok tidak mencukupi. Pengurangan melebihi stok yang tersedia.']);
         }
         StoreDataChanged::dispatch($request->user()->store_id, ['inventory']);
 

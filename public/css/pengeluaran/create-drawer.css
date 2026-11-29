@@ -251,8 +251,10 @@
     min-width: 205px;
     border-color: #235fd2;
     background: #235fd2;
-    color: #fff;
+    color: #fff !important;
 }
+
+.expense-drawer-submit i { color: #fff !important; }
 
 .expense-drawer-submit:hover:not(:disabled) {
     border-color: #1946ad;

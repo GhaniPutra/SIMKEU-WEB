@@ -26,7 +26,7 @@
 @section('css')
     {{-- Link ke file CSS eksternal untuk halaman produk --}}
     <link rel="stylesheet" href="{{ asset('css/products/index.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/products/create.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('css/products/create.css') }}?v=5">
 @endsection
 
 {{-- =====================================================
@@ -35,6 +35,9 @@
 @section('content')
 
     @if($activeTab === 'produk')
+    @php($canAdjustStock = Auth::user()->hasPermission('products.stock.adjust'))
+    @php($canAddStock = $canAdjustStock || Auth::user()->hasPermission('products.stock.add'))
+    @php($canReduceStock = $canAdjustStock || Auth::user()->hasPermission('products.stock.update'))
     {{-- ============================================================
          KPI CARDS — Ringkasan statistik stok utama
          Data dikirim dari ProductController::index()
@@ -282,9 +285,12 @@
                                         </button>@endif
 
                                         {{-- Tombol Sesuaikan Stok: buka modal --}}
-                                        @if(Auth::user()->hasPermission('products.stock.adjust'))<button
+                                        @if($canAddStock || ($canReduceStock && $product->stock > 0))<button type="button"
                                             class="btn-action stock"
-                                            title="Sesuaikan Stok"
+                                            title="Sesuaikan stok {{ $product->name }}"
+                                            aria-label="Sesuaikan stok {{ $product->name }}"
+                                            aria-haspopup="dialog" aria-controls="stockModal"
+                                            data-stock-adjust-trigger
                                             data-product-id="{{ $product->id }}"
                                             data-product-name="{{ e($product->name) }}"
                                             data-product-stock="{{ $product->stock }}"
@@ -356,57 +362,77 @@
          MODAL PENYESUAIAN STOK
          Ditampilkan saat admin mengklik ikon penyesuaian stok
     ============================================================ --}}
-    <div class="modal-overlay" id="stockModal">
-        <div class="modal-box">
-            {{-- Judul modal --}}
-            <p class="modal-title"><i class="fas fa-sliders" style="color:var(--icon-primary);margin-right:6px;"></i>Sesuaikan Stok</p>
-            {{-- Subjudul: nama produk dan stok saat ini (diisi via JavaScript) --}}
-            <p class="modal-sub" id="modal-product-info">—</p>
-
-            {{-- Form penyesuaian stok menggunakan route adjust-stock --}}
-            <form id="adjustStockForm" method="POST" action="">
-                @csrf                   {{-- Token CSRF untuk keamanan form --}}
-                @method('PATCH')        {{-- Override method HTTP menjadi PATCH --}}
-
-                {{-- Label dan input angka penyesuaian --}}
-                <label style="font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-bottom:6px;display:block;">
-                    Jumlah Penyesuaian
-                </label>
-                <input
-                    type="number"
-                    name="adjustment"
-                    id="stockAdjustInput"
-                    class="modal-input"
-                    placeholder="Contoh: 50 (tambah) atau -10 (kurangi)"
-                    step="1"
-                    required
-                >
-                {{-- Petunjuk penggunaan input --}}
-                <p class="modal-hint">
-                    <i class="fas fa-circle-info"></i>
-                    Masukkan angka <strong>positif</strong> untuk menambah stok, atau
-                    angka <strong>negatif</strong> untuk mengurangi stok.
-                </p>
-
-                {{-- Tombol aksi modal --}}
-                <div class="modal-actions">
-                    {{-- Tombol batal: tutup modal tanpa menyimpan --}}
-                    <button type="button" class="btn-modal-cancel">
-                        Batal
-                    </button>
-                    {{-- Tombol simpan: submit form penyesuaian stok --}}
-                    <button type="submit" class="btn-modal-save">
-                        <i class="fas fa-check"></i> Simpan
-                    </button>
-                </div>
-            </form>
-
-        </div>
-    </div>
-
     @php($isEditFormPost = $productFormContext === 'edit')
     @php($isCreateFormPost = $productFormContext === 'create')
     @php($noProductErrors = new \Illuminate\Support\MessageBag())
+    @php($isStockAdjustmentPost = $stockFormProduct !== null && session()->getOldInput('stock_adjustment_form') === '1')
+    @php($stockFormErrors = $isStockAdjustmentPost ? $errors : $noProductErrors)
+    @php($stockHint = $canAddStock && $canReduceStock
+        ? 'Angka positif menambah stok, angka negatif mengurangi stok.'
+        : ($canAddStock ? 'Masukkan angka positif untuk menambah stok.' : 'Masukkan angka negatif untuk mengurangi stok.'))
+    @if($canAddStock || $canReduceStock)
+    <div class="modal fade product-side-sheet product-stock-sheet" id="stockModal" tabindex="-1" aria-labelledby="stock-adjust-title" aria-hidden="true"
+        data-auto-open="{{ $isStockAdjustmentPost ? 'true' : 'false' }}">
+        <div class="modal-dialog product-side-sheet-panel product-stock-sheet-panel">
+            <div class="modal-content">
+                <section class="product-create-page">
+                    <header class="pc-drawer-header">
+                        <div>
+                            <h2 id="stock-adjust-title">Sesuaikan stok</h2>
+                            <p data-stock-product-info>{{ $stockFormProduct ? $stockFormProduct->name . '. Stok saat ini ' . $stockFormProduct->stock . ' ' . $stockFormProduct->unit . '.' : 'Perbarui jumlah stok produk.' }}</p>
+                        </div>
+                        <button type="button" class="pc-modal-close" data-bs-dismiss="modal" aria-label="Tutup form penyesuaian stok"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                    </header>
+                    <form id="adjustStockForm" class="pc-form" data-adjust-stock-form data-update-url="{{ url('/products') }}"
+                        method="POST" action="{{ $stockFormProduct ? route('products.adjust-stock', $stockFormProduct) : '' }}">
+                        @csrf
+                        @method('PATCH')
+                        <input type="hidden" name="stock_adjustment_form" value="1">
+                        <input type="hidden" name="stock_product_id" value="{{ $stockFormProduct?->id }}">
+                        <div class="product-stock-body">
+                            @if($stockFormErrors->any())
+                                <div class="pc-form-errors" role="alert" aria-labelledby="stock-adjust-error-title" tabindex="-1">
+                                    <h2 id="stock-adjust-error-title">Periksa jumlah penyesuaian</h2>
+                                    <ul>@foreach($stockFormErrors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+                                </div>
+                            @endif
+                            <section class="pc-card" aria-labelledby="stock-adjust-fields-title">
+                                <div class="pc-card-header">
+                                    <span class="pc-section-icon" aria-hidden="true"><i class="fas fa-sliders"></i></span>
+                                    <div>
+                                        <h2 class="pc-section-heading" id="stock-adjust-fields-title">Perubahan stok</h2>
+                                        <p class="pc-section-description">Masukkan selisih stok dalam satuan produk.</p>
+                                    </div>
+                                </div>
+                                <div class="pc-card-body">
+                                    <div class="pc-field">
+                                        <label for="stockAdjustInput" class="pc-field-label">Jumlah penyesuaian <span class="pc-required">*</span></label>
+                                        <input type="number" name="adjustment" id="stockAdjustInput"
+                                            class="pc-input {{ $stockFormErrors->has('adjustment') ? 'is-invalid' : '' }}"
+                                            placeholder="{{ $canAddStock && $canReduceStock ? 'Contoh: 25 atau -5' : ($canAddStock ? 'Contoh: 25' : 'Contoh: -5') }}"
+                                            step="1" required data-stock-adjustment-input
+                                            value="{{ $isStockAdjustmentPost ? old('adjustment') : '' }}"
+                                            aria-describedby="stock-adjustment-hint{{ $stockFormErrors->has('adjustment') ? ' stock-adjustment-error' : '' }}"
+                                            @if($stockFormErrors->has('adjustment')) aria-invalid="true" @endif
+                                            @if($canAddStock && !$canReduceStock) min="1" @elseif(!$canAddStock && $canReduceStock) max="-1" @endif>
+                                        <p class="pc-field-help" id="stock-adjustment-hint"><i class="fas fa-circle-info" aria-hidden="true"></i> {{ $stockHint }} Stok tidak dapat kurang dari nol.</p>
+                                        @if($stockFormErrors->has('adjustment'))
+                                            <p class="pc-field-error" id="stock-adjustment-error" data-stock-adjustment-error><i class="fas fa-circle-exclamation" aria-hidden="true"></i> {{ $stockFormErrors->first('adjustment') }}</p>
+                                        @endif
+                                    </div>
+                                </div>
+                            </section>
+                        </div>
+                        <div class="pc-form-actions">
+                            <button type="button" class="pc-action-button pc-action-button--secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="pc-action-button pc-action-button--primary"><i class="fas fa-check" aria-hidden="true"></i> Simpan penyesuaian</button>
+                        </div>
+                    </form>
+                </section>
+            </div>
+        </div>
+    </div>
+    @endif
 
     @if(Auth::user()->hasPermission('products.create'))
         <div class="modal fade product-side-sheet" id="productCreateModal" tabindex="-1" aria-labelledby="product-create-title" aria-hidden="true"
@@ -474,7 +500,7 @@
 ===================================================== --}}
 @section('js')
     {{-- Script eksternal halaman produk (defer agar DOM tersedia) --}}
-    <script src="{{ asset('js/products/index.js') }}" defer></script>
+    <script src="{{ asset('js/products/index.js') }}?v=2" defer></script>
     @if($activeTab === 'produk')
         <script src="{{ asset('js/products/form.js') }}?v=2" defer></script>
     @endif

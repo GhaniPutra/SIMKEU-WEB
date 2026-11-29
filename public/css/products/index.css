@@ -289,48 +289,11 @@
 .btn-action.delete:hover{ background: var(--red-600);  color: #f0f7fe; border-color: var(--red-600);  }
 .btn-action.stock:hover { background: var(--green-600); color: #f0f7fe; border-color: var(--green-600); }
 
-/* ============================================================
-   MODAL PENYESUAIAN STOK
-   ============================================================ */
-.modal-overlay { /* Latar overlay modal */
-    display: none; /* Tersembunyi default */
-    position: fixed; /* Tetap di layar */
-    inset: 0; /* Menutupi seluruh layar */
-    background: rgba(25,43,82,0.55); /* Gelap semi-transparan */
-    z-index: 2000; /* Di atas konten */
-    align-items: center; /* Center vertikal */
-    justify-content: center; /* Center horizontal */
-    backdrop-filter: blur(3px); /* Blur latar */
-}
-
-.modal-overlay.open { display: flex; animation: fadeIn 0.2s ease; } /* Tampil saat open */
-
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } } /* Animasi fade */
-
-.modal-box { /* Kotak modal */
-    background: #f0f7fe; /* Latar putih */
-    border-radius: var(--radius); /* Bulat */
-    padding: 28px 28px 24px; /* Padding */
-    width: 100%; /* Lebar maksimal */
-    max-width: 400px; /* Batas lebar */
-    box-shadow: var(--shadow-lg); /* Bayangan */
-    animation: slideUp 0.25s ease; /* Animasi naik */
-}
-
-@keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-
 .modal-title { font-size: 1rem; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
-.modal-sub { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 20px; }
-
-.modal-input { width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 5px; font-size: 0.9rem; font-family: inherit; color: var(--text-primary); margin-bottom: 16px; transition: border-color 0.2s; }
-.modal-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(var(--primary-rgb),0.08); }
-
-.modal-actions { display:flex; gap:10px; justify-content:flex-end; }
 .btn-modal-cancel { padding:8px 18px; border:1px solid var(--border); border-radius:6px; background:#f0f7fe; color:var(--text-muted); font-size:0.82rem; font-weight:600; cursor:pointer; transition:all 0.2s; }
 .btn-modal-cancel:hover { background:#f0f7fe; }
 .btn-modal-save { padding:8px 18px; border:none; border-radius:6px; background:var(--blue-600); color:var(--surface-light); font-size:0.82rem; font-weight:600; cursor:pointer; transition:background 0.2s; }
 .btn-modal-save:hover { background:var(--blue-700); }
-.modal-hint { font-size:0.75rem; color:var(--text-muted); margin-top:-10px; margin-bottom:14px; }
 
 /* ============================================================
    NAMA PRODUK — Avatar berwarna otomatis

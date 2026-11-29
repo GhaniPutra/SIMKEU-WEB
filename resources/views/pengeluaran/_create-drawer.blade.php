@@ -69,7 +69,7 @@
 
                 <footer class="expense-drawer-footer">
                     <button type="button" class="expense-drawer-cancel" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="expense-drawer-submit">
+                    <button type="submit" class="expense-drawer-submit btn-qa-danger">
                         <i class="fas fa-check" aria-hidden="true"></i> Simpan pengeluaran
                     </button>
                 </footer>

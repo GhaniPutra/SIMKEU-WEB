@@ -102,7 +102,7 @@
                     Buka form input pengeluaran baru untuk mencatat biaya operasional.
                 </p>
             </div>
-            @if(Auth::user()->hasPermission('expenses.create'))<button type="button" class="btn-qa btn-qa-primary" data-bs-toggle="modal" data-bs-target="#expenseCreateDrawer" aria-haspopup="dialog">
+            @if(Auth::user()->hasPermission('expenses.create'))<button type="button" class="btn-qa btn-danger" data-bs-toggle="modal" data-bs-target="#expenseCreateDrawer" aria-haspopup="dialog">
                 <i class="fas fa-plus" aria-hidden="true"></i> Input Pengeluaran
             </button>@endif
         </div>

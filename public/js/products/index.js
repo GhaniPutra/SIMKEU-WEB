@@ -15,77 +15,40 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // Ambil elemen modal overlay untuk penyesuaian stok
+    // Ambil elemen drawer penyesuaian stok
     const stockModal = document.getElementById('stockModal');
-    // Ambil form penyesuaian stok
-    const adjustStockForm = document.getElementById('adjustStockForm');
-    // Ambil input jumlah penyesuaian stok
-    const stockAdjustInput = document.getElementById('stockAdjustInput');
-    // Ambil elemen tempat menampilkan info produk di modal
-    const modalProductInfo = document.getElementById('modal-product-info');
+    const adjustStockForm = stockModal?.querySelector('[data-adjust-stock-form]');
+    const stockAdjustInput = stockModal?.querySelector('[data-stock-adjustment-input]');
+    const stockProductInfo = stockModal?.querySelector('[data-stock-product-info]');
 
-    // Pastikan elemen modal ada sebelum menambahkan event listener
+    const clearStockErrors = () => {
+        stockModal?.querySelector('.pc-form-errors')?.remove();
+        stockModal?.querySelector('[data-stock-adjustment-error]')?.remove();
+        stockAdjustInput?.classList.remove('is-invalid');
+        stockAdjustInput?.removeAttribute('aria-invalid');
+        stockAdjustInput?.setAttribute('aria-describedby', 'stock-adjustment-hint');
+    };
+
+    document.addEventListener('click', (event) => {
+        const trigger = event.target instanceof Element ? event.target.closest('[data-stock-adjust-trigger]') : null;
+        if (!trigger || !stockModal || !adjustStockForm || !window.bootstrap?.Modal) return;
+
+        clearStockErrors();
+        const { productId, productName, productStock, productUnit } = trigger.dataset;
+        const stock = Number.parseInt(productStock, 10) || 0;
+        adjustStockForm.action = `${adjustStockForm.dataset.updateUrl}/${encodeURIComponent(productId)}/adjust-stock`;
+        adjustStockForm.querySelector('[name="stock_product_id"]').value = productId;
+        if (stockAdjustInput) stockAdjustInput.value = '';
+        if (stockProductInfo) stockProductInfo.textContent = `${productName}. Stok saat ini ${stock} ${productUnit}.`;
+        window.bootstrap.Modal.getOrCreateInstance(stockModal).show();
+    });
+
     if (stockModal) {
-        // Jika user klik di luar kotak modal (di overlay), tutup modal
-        stockModal.addEventListener('click', function(e) {
-            if (e.target === this) {
-                closeStockModal();
-            }
-        });
+        stockModal.addEventListener('shown.bs.modal', () => stockAdjustInput?.focus({ preventScroll: true }));
+        if (stockModal.dataset.autoOpen === 'true' && window.bootstrap?.Modal) {
+            window.bootstrap.Modal.getOrCreateInstance(stockModal).show();
+        }
     }
-
-    // Tangani penekanan tombol Escape untuk menutup modal
-    document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-            closeStockModal();
-        }
-    });
-
-    // Fungsi untuk membuka modal penyesuaian stok dan mengisi data produk
-    window.openStockModal = function (productId, productName, currentStock, unit) {
-        // Isi informasi produk pada subjudul modal
-        if (modalProductInfo) {
-            modalProductInfo.textContent = productName + ' — Stok saat ini: ' + currentStock + ' ' + unit;
-        }
-
-        // Set action form ke endpoint penyesuaian stok yang sesuai
-        if (adjustStockForm) {
-            adjustStockForm.action = '/products/' + productId + '/adjust-stock';
-        }
-
-        // Kosongkan input agar tidak ada nilai lama
-        if (stockAdjustInput) {
-            stockAdjustInput.value = '';
-        }
-
-        // Tampilkan modal dengan menambahkan kelas 'open'
-        if (stockModal) {
-            stockModal.classList.add('open');
-            // Fokus ke input setelah sedikit delay agar fokus bekerja
-            setTimeout(() => { if (stockAdjustInput) stockAdjustInput.focus(); }, 100);
-        }
-    };
-
-    // Fungsi untuk menutup modal penyesuaian stok
-    window.closeStockModal = function () {
-        if (stockModal) {
-            stockModal.classList.remove('open');
-        }
-    };
-
-    // Fungsi konfirmasi penghapusan produk
-    // Event delegation: tangani klik pada tombol stock dan delete
-    // Tombol stock menggunakan data-attributes: data-product-id, data-product-name, data-product-stock, data-product-unit
-    document.querySelectorAll('.btn-action.stock').forEach(btn => {
-        btn.addEventListener('click', function () {
-            const id = this.dataset.productId;
-            const name = this.dataset.productName;
-            const stock = this.dataset.productStock;
-            const unit = this.dataset.productUnit;
-            // Panggil fungsi pembuka modal dengan tipe data yang sesuai
-            window.openStockModal(id, name, parseInt(stock, 10) || 0, unit);
-        });
-    });
 
     // Tombol delete menggunakan data-delete-form-id untuk mengidentifikasi form yang harus disubmit
     document.querySelectorAll('.btn-action.delete[data-delete-form-id]').forEach(btn => {
@@ -103,13 +66,6 @@ document.addEventListener('DOMContentLoaded', function () {
                     form.submit();
                 }
             }
-        });
-    });
-
-    // Tangani klik tombol batal di modal (class .btn-modal-cancel)
-    document.querySelectorAll('.btn-modal-cancel').forEach(btn => {
-        btn.addEventListener('click', function () {
-            window.closeStockModal();
         });
     });
 
