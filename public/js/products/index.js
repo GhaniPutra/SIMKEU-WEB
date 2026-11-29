@@ -19,7 +19,9 @@ document.addEventListener('DOMContentLoaded', function () {
     const stockModal = document.getElementById('stockModal');
     const adjustStockForm = stockModal?.querySelector('[data-adjust-stock-form]');
     const stockAdjustInput = stockModal?.querySelector('[data-stock-adjustment-input]');
-    const stockProductInfo = stockModal?.querySelector('[data-stock-product-info]');
+    const stockProductName = stockModal?.querySelector('[data-stock-product-name]');
+    const stockCurrentValue = stockModal?.querySelector('[data-stock-current-value]');
+    const stockCurrentUnit = stockModal?.querySelector('[data-stock-current-unit]');
 
     const clearStockErrors = () => {
         stockModal?.querySelector('.pc-form-errors')?.remove();
@@ -39,7 +41,9 @@ document.addEventListener('DOMContentLoaded', function () {
         adjustStockForm.action = `${adjustStockForm.dataset.updateUrl}/${encodeURIComponent(productId)}/adjust-stock`;
         adjustStockForm.querySelector('[name="stock_product_id"]').value = productId;
         if (stockAdjustInput) stockAdjustInput.value = '';
-        if (stockProductInfo) stockProductInfo.textContent = `${productName}. Stok saat ini ${stock} ${productUnit}.`;
+        if (stockProductName) stockProductName.textContent = productName;
+        if (stockCurrentValue) stockCurrentValue.textContent = stock;
+        if (stockCurrentUnit) stockCurrentUnit.textContent = productUnit;
         window.bootstrap.Modal.getOrCreateInstance(stockModal).show();
     });
 

@@ -26,7 +26,7 @@
 @section('css')
     {{-- Link ke file CSS eksternal untuk halaman produk --}}
     <link rel="stylesheet" href="{{ asset('css/products/index.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/products/create.css') }}?v=5">
+    <link rel="stylesheet" href="{{ asset('css/products/create.css') }}?v=6">
 @endsection
 
 {{-- =====================================================
@@ -379,7 +379,7 @@
                     <header class="pc-drawer-header">
                         <div>
                             <h2 id="stock-adjust-title">Sesuaikan stok</h2>
-                            <p data-stock-product-info>{{ $stockFormProduct ? $stockFormProduct->name . '. Stok saat ini ' . $stockFormProduct->stock . ' ' . $stockFormProduct->unit . '.' : 'Perbarui jumlah stok produk.' }}</p>
+                            <p>Perbarui jumlah stok produk dengan selisih yang dimasukkan.</p>
                         </div>
                         <button type="button" class="pc-modal-close" data-bs-dismiss="modal" aria-label="Tutup form penyesuaian stok"><i class="fas fa-xmark" aria-hidden="true"></i></button>
                     </header>
@@ -396,32 +396,28 @@
                                     <ul>@foreach($stockFormErrors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
                                 </div>
                             @endif
-                            <section class="pc-card" aria-labelledby="stock-adjust-fields-title">
-                                <div class="pc-card-header">
-                                    <span class="pc-section-icon" aria-hidden="true"><i class="fas fa-sliders"></i></span>
-                                    <div>
-                                        <h2 class="pc-section-heading" id="stock-adjust-fields-title">Perubahan stok</h2>
-                                        <p class="pc-section-description">Masukkan selisih stok dalam satuan produk.</p>
-                                    </div>
+                            <section class="stock-current-summary" aria-label="Stok produk saat ini">
+                                <div class="stock-current-copy">
+                                    <p class="stock-current-label">Stok saat ini</p>
+                                    <h3 data-stock-product-name>{{ $stockFormProduct?->name ?? 'Produk dipilih dari daftar' }}</h3>
                                 </div>
-                                <div class="pc-card-body">
-                                    <div class="pc-field">
-                                        <label for="stockAdjustInput" class="pc-field-label">Jumlah penyesuaian <span class="pc-required">*</span></label>
-                                        <input type="number" name="adjustment" id="stockAdjustInput"
-                                            class="pc-input {{ $stockFormErrors->has('adjustment') ? 'is-invalid' : '' }}"
-                                            placeholder="{{ $canAddStock && $canReduceStock ? 'Contoh: 25 atau -5' : ($canAddStock ? 'Contoh: 25' : 'Contoh: -5') }}"
-                                            step="1" required data-stock-adjustment-input
-                                            value="{{ $isStockAdjustmentPost ? old('adjustment') : '' }}"
-                                            aria-describedby="stock-adjustment-hint{{ $stockFormErrors->has('adjustment') ? ' stock-adjustment-error' : '' }}"
-                                            @if($stockFormErrors->has('adjustment')) aria-invalid="true" @endif
-                                            @if($canAddStock && !$canReduceStock) min="1" @elseif(!$canAddStock && $canReduceStock) max="-1" @endif>
-                                        <p class="pc-field-help" id="stock-adjustment-hint"><i class="fas fa-circle-info" aria-hidden="true"></i> {{ $stockHint }} Stok tidak dapat kurang dari nol.</p>
-                                        @if($stockFormErrors->has('adjustment'))
-                                            <p class="pc-field-error" id="stock-adjustment-error" data-stock-adjustment-error><i class="fas fa-circle-exclamation" aria-hidden="true"></i> {{ $stockFormErrors->first('adjustment') }}</p>
-                                        @endif
-                                    </div>
-                                </div>
+                                <p class="stock-current-value"><strong data-stock-current-value>{{ $stockFormProduct?->stock ?? '-' }}</strong><span data-stock-current-unit>{{ $stockFormProduct?->unit }}</span></p>
                             </section>
+                            <div class="pc-field">
+                                <label for="stockAdjustInput" class="pc-field-label">Jumlah penyesuaian <span class="pc-required">*</span></label>
+                                <input type="number" name="adjustment" id="stockAdjustInput"
+                                    class="pc-input {{ $stockFormErrors->has('adjustment') ? 'is-invalid' : '' }}"
+                                    placeholder="{{ $canAddStock && $canReduceStock ? 'Contoh: 25 atau -5' : ($canAddStock ? 'Contoh: 25' : 'Contoh: -5') }}"
+                                    step="1" required data-stock-adjustment-input
+                                    value="{{ $isStockAdjustmentPost ? old('adjustment') : '' }}"
+                                    aria-describedby="stock-adjustment-hint{{ $stockFormErrors->has('adjustment') ? ' stock-adjustment-error' : '' }}"
+                                    @if($stockFormErrors->has('adjustment')) aria-invalid="true" @endif
+                                    @if($canAddStock && !$canReduceStock) min="1" @elseif(!$canAddStock && $canReduceStock) max="-1" @endif>
+                                <p class="pc-field-help" id="stock-adjustment-hint"><i class="fas fa-circle-info" aria-hidden="true"></i> {{ $stockHint }} Stok tidak dapat kurang dari nol.</p>
+                                @if($stockFormErrors->has('adjustment'))
+                                    <p class="pc-field-error" id="stock-adjustment-error" data-stock-adjustment-error><i class="fas fa-circle-exclamation" aria-hidden="true"></i> {{ $stockFormErrors->first('adjustment') }}</p>
+                                @endif
+                            </div>
                         </div>
                         <div class="pc-form-actions">
                             <button type="button" class="pc-action-button pc-action-button--secondary" data-bs-dismiss="modal">Batal</button>
@@ -500,7 +496,7 @@
 ===================================================== --}}
 @section('js')
     {{-- Script eksternal halaman produk (defer agar DOM tersedia) --}}
-    <script src="{{ asset('js/products/index.js') }}?v=2" defer></script>
+    <script src="{{ asset('js/products/index.js') }}?v=3" defer></script>
     @if($activeTab === 'produk')
         <script src="{{ asset('js/products/form.js') }}?v=2" defer></script>
     @endif
