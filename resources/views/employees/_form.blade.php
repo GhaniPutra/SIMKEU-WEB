@@ -50,19 +50,19 @@
         <div class="employee-form-fields">
             <div class="employee-field">
                 <label for="employee-name">Nama lengkap <b aria-hidden="true">*</b></label>
-                <div class="employee-input-wrap"><i class="fas fa-user" aria-hidden="true"></i><input id="employee-name" type="text" name="name" value="{{ old('name', $employee->name ?? '') }}" maxlength="100" autocomplete="name" placeholder="Nama pegawai" required @class(['is-invalid' => $errors->has('name')]) aria-describedby="employee-name-error"></div>
+                <div class="employee-input-wrap"><i class="fas fa-user" aria-hidden="true"></i><input id="employee-name" type="text" name="name" value="{{ old('name', $employee->name ?? '') }}" maxlength="100" autocomplete="name" placeholder="Nama pegawai" required @class(['is-invalid' => $errors->has('name')]) @if($errors->has('name'))aria-describedby="employee-name-error"@endif></div>
                 @error('name')<span class="employee-field-error" id="employee-name-error">{{ $message }}</span>@enderror
             </div>
 
             <div class="employee-field">
                 <label for="employee-email">Alamat email <b aria-hidden="true">*</b></label>
-                <div class="employee-input-wrap"><i class="fas fa-envelope" aria-hidden="true"></i><input id="employee-email" type="email" name="email" value="{{ old('email', $employee->email ?? '') }}" autocomplete="email" placeholder="nama@contoh.com" required @class(['is-invalid' => $errors->has('email')]) aria-describedby="employee-email-error"></div>
+                <div class="employee-input-wrap"><i class="fas fa-envelope" aria-hidden="true"></i><input id="employee-email" type="email" name="email" value="{{ old('email', $employee->email ?? '') }}" autocomplete="email" placeholder="nama@contoh.com" required @class(['is-invalid' => $errors->has('email')]) @if($errors->has('email'))aria-describedby="employee-email-error"@endif></div>
                 @error('email')<span class="employee-field-error" id="employee-email-error">{{ $message }}</span>@enderror
             </div>
 
             <div class="employee-field employee-field-wide">
                 <label for="employee-role">Role akses <b aria-hidden="true">*</b></label>
-                <div class="employee-input-wrap"><i class="fas fa-user-shield" aria-hidden="true"></i><select id="employee-role" name="role_id" required @class(['is-invalid' => $errors->has('role_id')]) aria-describedby="employee-role-help employee-role-error"><option value="">Pilih role untuk pegawai</option>@foreach($roleOptions as $role)<option value="{{ $role->id }}" @selected((string) old('role_id', $employee->role_id ?? '') === (string) $role->id)>{{ $role->name }}</option>@endforeach</select></div>
+                <div class="employee-input-wrap"><i class="fas fa-user-shield" aria-hidden="true"></i><select id="employee-role" name="role_id" required @class(['is-invalid' => $errors->has('role_id')]) aria-describedby="employee-role-help{{ $errors->has('role_id') ? ' employee-role-error' : '' }}"><option value="">Pilih role untuk pegawai</option>@foreach($roleOptions as $role)<option value="{{ $role->id }}" @selected((string) old('role_id', $employee->role_id ?? '') === (string) $role->id)>{{ $role->name }}</option>@endforeach</select></div>
                 <small id="employee-role-help">Role menentukan menu dan tindakan yang dapat diakses pegawai.</small>
                 @error('role_id')<span class="employee-field-error" id="employee-role-error">{{ $message }}</span>@enderror
             </div>
@@ -81,18 +81,20 @@
         <div class="employee-form-fields employee-security-fields">
             <div class="employee-field">
                 <label for="employee-password">{{ $isEditing ? 'Kata sandi baru' : 'Kata sandi' }} @unless($isEditing)<b aria-hidden="true">*</b>@endunless</label>
-                <div class="employee-input-wrap employee-password-wrap"><i class="fas fa-key" aria-hidden="true"></i><input id="employee-password" type="password" name="password" minlength="6" autocomplete="new-password" placeholder="{{ $isEditing ? 'Kosongkan jika tidak diubah' : 'Minimal 6 karakter' }}" @required(!$isEditing) @class(['is-invalid' => $errors->has('password')]) aria-describedby="employee-password-help employee-password-error"><button type="button" class="employee-password-toggle" data-password-toggle="employee-password" aria-label="Tampilkan kata sandi" aria-pressed="false"><i class="fas fa-eye" aria-hidden="true"></i></button></div>
+                <div class="employee-input-wrap employee-password-wrap"><i class="fas fa-key" aria-hidden="true"></i><input id="employee-password" type="password" name="password" minlength="6" autocomplete="new-password" placeholder="{{ $isEditing ? 'Kosongkan jika tidak diubah' : 'Minimal 6 karakter' }}" @required(!$isEditing) @class(['is-invalid' => $errors->has('password')]) aria-describedby="employee-password-help{{ $errors->has('password') ? ' employee-password-error' : '' }}"><button type="button" class="employee-password-toggle" data-password-toggle="employee-password" aria-label="Tampilkan kata sandi" aria-pressed="false"><i class="fas fa-eye" aria-hidden="true"></i></button></div>
                 <small id="employee-password-help">{{ $isEditing ? 'Biarkan kosong untuk mempertahankan kata sandi saat ini.' : 'Gunakan minimal 6 karakter.' }}</small>
                 @error('password')<span class="employee-field-error" id="employee-password-error">{{ $message }}</span>@enderror
             </div>
 
             <div class="employee-field">
                 <label for="employee-password-confirmation">Konfirmasi kata sandi @unless($isEditing)<b aria-hidden="true">*</b>@endunless</label>
-                <div class="employee-input-wrap employee-password-wrap"><i class="fas fa-lock" aria-hidden="true"></i><input id="employee-password-confirmation" type="password" name="password_confirmation" minlength="6" autocomplete="new-password" placeholder="Ulangi kata sandi" @required(!$isEditing) aria-describedby="employee-password-confirmation-error"><button type="button" class="employee-password-toggle" data-password-toggle="employee-password-confirmation" aria-label="Tampilkan konfirmasi kata sandi" aria-pressed="false"><i class="fas fa-eye" aria-hidden="true"></i></button></div>
+                <div class="employee-input-wrap employee-password-wrap"><i class="fas fa-lock" aria-hidden="true"></i><input id="employee-password-confirmation" type="password" name="password_confirmation" minlength="6" autocomplete="new-password" placeholder="Ulangi kata sandi" @required(!$isEditing) @if($errors->has('password_confirmation'))aria-describedby="employee-password-confirmation-error"@endif><button type="button" class="employee-password-toggle" data-password-toggle="employee-password-confirmation" aria-label="Tampilkan konfirmasi kata sandi" aria-pressed="false"><i class="fas fa-eye" aria-hidden="true"></i></button></div>
                 @error('password_confirmation')<span class="employee-field-error" id="employee-password-confirmation-error">{{ $message }}</span>@enderror
             </div>
         </div>
 
-        <div class="employee-security-note"><i class="fas fa-circle-info" aria-hidden="true"></i><p>Foto dan informasi pegawai tersimpan pada usaha ini. Pegawai dapat memperbarui foto profilnya sendiri setelah masuk.</p></div>
+        @unless($isEditing)
+            <div class="employee-security-note"><i class="fas fa-circle-info" aria-hidden="true"></i><p>Foto dan informasi pegawai tersimpan pada usaha ini. Pegawai dapat memperbarui foto profilnya sendiri setelah masuk.</p></div>
+        @endunless
     </section>
 </div>

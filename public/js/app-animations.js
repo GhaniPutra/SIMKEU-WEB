@@ -164,7 +164,6 @@
         const contentCards = document.querySelectorAll(
             '#main-content .content-card, ' +
             '#main-content .detail-card, ' +
-            '#main-content .summary-card, ' +
             '#main-content .employee-card, ' +
             '#main-content .table-card, ' +
             '#main-content .filter-bar, ' +
@@ -181,7 +180,6 @@
         document.querySelectorAll(
             '#main-content .form-container, ' +
             '#main-content .form-card, ' +
-            '#main-content .expense-form, ' +
             '#main-content .pos-form, ' +
             '.login-box, .register-box, .setup-box'
         ).forEach((el, i) => {

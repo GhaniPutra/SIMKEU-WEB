@@ -1,18 +1,4 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const editPage = document.querySelector('.employee-edit-page');
-    if (editPage && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        document.addEventListener('click', (event) => {
-            const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
-            if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-            if (link.target && link.target !== '_self') return;
-            const destination = new URL(link.href, window.location.href);
-            if (destination.origin !== window.location.origin || destination.href === window.location.href) return;
-            event.preventDefault();
-            editPage.classList.add('is-leaving');
-            window.setTimeout(() => { window.location.assign(destination.href); }, 220);
-        });
-    }
-
     document.querySelectorAll('[data-password-toggle]').forEach((button) => {
         button.addEventListener('click', () => {
             const input = document.getElementById(button.dataset.passwordToggle);

@@ -4,110 +4,98 @@
 ============================================================ --}}
 @extends('layouts.app')
 
-@section('title', 'Input Pengeluaran - SIMKEU')
-@section('page-title', 'Input Pengeluaran')
+@section('title', 'Tambah Pengeluaran - SIMKEU')
+@section('page-title', 'Tambah Pengeluaran')
 @section('breadcrumb', 'Keuangan / Pengeluaran / Baru')
 
-@section('css')
-    <link rel="stylesheet" href="{{ asset('css/pengeluaran.css') }}">
+@section('page-css')
+    <link rel="stylesheet" href="{{ asset('css/pengeluaran/create.css') }}?v=1">
 @endsection
 
 @section('content')
-    <div class="page-header fade-up">
-        <div>
-            <h2>Tambah Pengeluaran Baru</h2>
-            <p class="page-description">Catat biaya operasional seperti beli stok, gaji, listrik, sewa, atau transportasi.</p>
-        </div>
-        <div>
-            <a href="{{ Auth::user()->hasPermission('expenses.view') ? route('pengeluaran.index') : route('home') }}" class="btn-qa btn-qa-outline">
-                <i class="fas fa-arrow-left"></i> Kembali ke Daftar
+    <div class="expense-create-page">
+        <div class="expense-create-toolbar">
+            <a href="{{ Auth::user()->hasPermission('expenses.view') ? route('pengeluaran.index') : route('home') }}" class="expense-create-back">
+                <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                {{ Auth::user()->hasPermission('expenses.view') ? 'Kembali ke daftar pengeluaran' : 'Kembali ke beranda' }}
             </a>
         </div>
+
+        <header class="expense-create-heading">
+            <h1>Tambah Pengeluaran Baru</h1>
+            <p>Catat biaya operasional dengan tanggal transaksi dan kategori yang sesuai.</p>
+        </header>
+
+        @if ($errors->any())
+            <section class="expense-create-error" role="alert" tabindex="-1" aria-labelledby="expense-create-error-title">
+                <h2 id="expense-create-error-title"><i class="fas fa-circle-exclamation" aria-hidden="true"></i> Periksa kembali isian berikut</h2>
+                <ul>
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+
+        <form action="{{ route('pengeluaran.store') }}" method="POST" class="expense-create-form">
+            @csrf
+
+            <section class="expense-create-card" aria-labelledby="expense-create-details-title">
+                <header class="expense-create-card-heading">
+                    <span class="expense-create-card-icon" aria-hidden="true"><i class="fas fa-arrow-trend-down"></i></span>
+                    <div>
+                        <h2 id="expense-create-details-title">Rincian transaksi</h2>
+                        <p>Lengkapi tanggal, kategori, dan nilai pengeluaran.</p>
+                    </div>
+                </header>
+
+                <div class="expense-create-fields">
+                    <div class="expense-create-field">
+                        <label for="expense_date">Tanggal transaksi <span aria-hidden="true">*</span></label>
+                        <input class="expense-control{{ $errors->has('expense_date') ? ' is-invalid' : '' }}" type="date" id="expense_date" name="expense_date" value="{{ old('expense_date', now()->toDateString()) }}" required @if($errors->has('expense_date')) aria-invalid="true" aria-describedby="expense-date-error" @endif>
+                        @error('expense_date')<p class="expense-field-error" id="expense-date-error">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div class="expense-create-field">
+                        <label for="category">Kategori <span aria-hidden="true">*</span></label>
+                        <select class="expense-control{{ $errors->has('category') ? ' is-invalid' : '' }}" id="category" name="category" required aria-describedby="expense-category-help{{ $errors->has('category') ? ' expense-category-error' : '' }}" @if($errors->has('category')) aria-invalid="true" @endif>
+                            <option value="">Pilih kategori biaya</option>
+                            <option value="beli_stok" @selected(old('category') === 'beli_stok')>Beli stok</option>
+                            <option value="gaji" @selected(old('category') === 'gaji')>Gaji</option>
+                            <option value="listrik" @selected(old('category') === 'listrik')>Listrik</option>
+                            <option value="air" @selected(old('category') === 'air')>Air</option>
+                            <option value="sewa" @selected(old('category') === 'sewa')>Sewa</option>
+                            <option value="transport" @selected(old('category') === 'transport')>Transport</option>
+                            <option value="lainnya" @selected(old('category') === 'lainnya')>Lainnya</option>
+                        </select>
+                        <small id="expense-category-help">Pilih jenis biaya yang paling sesuai.</small>
+                        @error('category')<p class="expense-field-error" id="expense-category-error">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div class="expense-create-field expense-create-field-wide">
+                        <label for="amount">Nominal pengeluaran <span aria-hidden="true">*</span></label>
+                        <div class="expense-amount-control">
+                            <span aria-hidden="true">Rp</span>
+                            <input class="expense-control{{ $errors->has('amount') ? ' is-invalid' : '' }}" type="number" id="amount" name="amount" value="{{ old('amount') }}" min="0" step="0.01" required @if($errors->has('amount')) aria-invalid="true" aria-describedby="expense-amount-error" @endif>
+                        </div>
+                        @error('amount')<p class="expense-field-error" id="expense-amount-error">{{ $message }}</p>@enderror
+                    </div>
+
+                    <div class="expense-create-field expense-create-field-wide">
+                        <label for="description">Keterangan <span class="expense-optional">Opsional</span></label>
+                        <textarea class="expense-control{{ $errors->has('description') ? ' is-invalid' : '' }}" id="description" name="description" rows="4" maxlength="500" placeholder="Contoh: Biaya kirim pembelian stok" aria-describedby="expense-description-help{{ $errors->has('description') ? ' expense-description-error' : '' }}" @if($errors->has('description')) aria-invalid="true" @endif>{{ old('description') }}</textarea>
+                        <small id="expense-description-help">Maksimal 500 karakter.</small>
+                        @error('description')<p class="expense-field-error" id="expense-description-error">{{ $message }}</p>@enderror
+                    </div>
+                </div>
+
+                <footer class="expense-create-actions">
+                    <button type="submit" class="expense-create-submit btn-qa-primary">
+                        <i class="fas fa-check" aria-hidden="true"></i> Simpan pengeluaran
+                    </button>
+                </footer>
+            </section>
+        </form>
     </div>
-
-    @if ($errors->any())
-        <div class="alert alert-danger status-color fade-up" data-status-color="danger" role="alert">
-            <strong>Periksa kembali input Anda:</strong>
-            <ul class="mb-0 mt-2">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
-    <form action="{{ route('pengeluaran.store') }}" method="POST" class="expense-form fade-up" id="expenseForm">
-        @csrf
-
-        <div class="form-grid">
-            <div class="form-card">
-                <div class="form-card-header">
-                    <h3>Detail Pengeluaran</h3>
-                    <p>Isi rincian pengeluaran untuk pencatatan dan laporan keuangan.</p>
-                </div>
-
-                {{-- Input tanggal pengeluaran --}}
-                <div class="form-group">
-                    <label for="expense_date">Tanggal Pengeluaran</label>
-                    <input type="date" id="expense_date" name="expense_date" class="form-control"
-                           value="{{ old('expense_date', now()->toDateString()) }}" required>
-                </div>
-
-                {{-- Pilih kategori pengeluaran --}}
-                <div class="form-group">
-                    <label for="category">Kategori</label>
-                    <select id="category" name="category" class="form-control" required>
-                        <option value="">-- Pilih kategori --</option>
-                        <option value="beli_stok" {{ old('category') === 'beli_stok' ? 'selected' : '' }}>Beli Stok</option>
-                        <option value="gaji" {{ old('category') === 'gaji' ? 'selected' : '' }}>Gaji</option>
-                        <option value="listrik" {{ old('category') === 'listrik' ? 'selected' : '' }}>Listrik</option>
-                        <option value="air" {{ old('category') === 'air' ? 'selected' : '' }}>Air</option>
-                        <option value="sewa" {{ old('category') === 'sewa' ? 'selected' : '' }}>Sewa</option>
-                        <option value="transport" {{ old('category') === 'transport' ? 'selected' : '' }}>Transport</option>
-                        <option value="lainnya" {{ old('category') === 'lainnya' ? 'selected' : '' }}>Lainnya</option>
-                    </select>
-                </div>
-
-
-                {{-- Nominal pengeluaran --}}
-                <div class="form-group">
-                    <label for="amount">Jumlah Nominal</label>
-                    <input type="number" id="amount" name="amount" class="form-control"
-                           value="{{ old('amount') }}" min="0" step="0.01" required>
-                </div>
-
-                {{-- Deskripsi pengeluaran --}}
-                <div class="form-group">
-                    <label for="description">Keterangan</label>
-                    <textarea id="description" name="description" class="form-control" rows="4"
-                              placeholder="Contoh: Pembelian stok bahan baku untuk minggu ini">{{ old('description') }}</textarea>
-                </div>
-            </div>
-
-            <div class="form-card summary-card">
-                <div class="form-card-header">
-                    <h3>Ringkasan</h3>
-                    <p>Pastikan semua data sudah benar sebelum menyimpan.</p>
-                </div>
-
-                <div class="summary-row">
-                    <span>Kategori dipilih</span>
-                    <strong id="summaryCategory">Belum ada</strong>
-                </div>
-                <div class="summary-row">
-                    <span>Nominal</span>
-                    <strong id="summaryAmount">Rp 0</strong>
-                </div>
-                <div class="summary-row description-row">
-                    <span>Deskripsi</span>
-                    <strong id="summaryDescription">Belum ada keterangan</strong>
-                </div>
-
-                <button type="submit" class="btn-qa btn-qa-success btn-submit">
-                    <i class="fas fa-save"></i> Simpan Pengeluaran
-                </button>
-            </div>
-        </div>
-    </form>
 @endsection
 

@@ -4,7 +4,7 @@
 @section('page-title', 'Edit Pegawai')
 @section('breadcrumb', 'Pegawai / Edit')
 @section('page-css')
-    <link rel="stylesheet" href="{{ asset('css/employees/form.css') }}?v=3">
+    <link rel="stylesheet" href="{{ asset('css/employees/form.css') }}?v=4">
     <link rel="stylesheet" href="{{ asset('css/settings/profile.css') }}?v=14">
 @endsection
 
@@ -12,7 +12,6 @@
 <main class="employee-form-page employee-edit-page">
     <header class="employee-page-heading">
         <a class="employee-back-link" href="{{ route('employees.index') }}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Daftar pegawai</a>
-        <span class="employee-page-eyebrow">PENGELOLAAN AKUN</span>
         <h1>Edit pegawai</h1>
         <p>Perbarui profil, foto, role akses, atau kata sandi pegawai.</p>
     </header>

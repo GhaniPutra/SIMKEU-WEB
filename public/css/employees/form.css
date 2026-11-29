@@ -10,23 +10,24 @@
     color: var(--account-ink);
 }
 
-/* Halaman edit dibuat lebih sempit dan masuk/keluar dengan gerak horizontal. */
-.employee-edit-page { width: min(100%, 680px); animation: employee-edit-enter 280ms cubic-bezier(.2,.75,.25,1) both; }
-.employee-edit-page .employee-page-heading { margin-bottom: 15px; }
-.employee-edit-page .employee-back-link { min-height: 30px; margin-bottom: 12px; }
-.employee-edit-page .employee-form-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.employee-edit-page .employee-form-card { padding: 17px; border-radius: 11px; }
-.employee-edit-page .employee-form-section-heading { margin-bottom: 13px; }
-.employee-edit-page .employee-photo-row { margin-bottom: 14px; padding: 10px; }
-.employee-edit-page .employee-photo-wrap { width: 62px; height: 62px; flex-basis: 62px; }
-.employee-edit-page .employee-form-fields { gap: 12px 10px; }
-.employee-edit-page .employee-input-wrap input,
-.employee-edit-page .employee-input-wrap select { min-height: 40px; }
-.employee-edit-page .employee-security-note { margin-top: 12px; padding: 10px; }
-.employee-edit-page .employee-form-actions { margin-top: 10px; padding-top: 10px; }
-.employee-edit-page.is-leaving { animation: employee-edit-exit 220ms cubic-bezier(.4,0,1,1) both; pointer-events: none; }
-@keyframes employee-edit-enter { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: translateX(0); } }
-@keyframes employee-edit-exit { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(28px); } }
+/* Edit pegawai memakai satu alur form dengan ruang yang cukup untuk bidang sandi. */
+.employee-edit-page { width: min(100%, 760px); }
+.employee-edit-page .employee-form-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.employee-edit-page .employee-form-card { padding: 22px; border-radius: 12px; }
+.employee-edit-page .employee-form-section-heading { margin-bottom: 18px; }
+.employee-edit-page .employee-photo-row { margin-bottom: 20px; }
+.employee-edit-page .employee-security-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.employee-edit-page .employee-form-actions { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--account-border); }
+#main-content .employee-edit-page .employee-button-primary,
+#main-content .employee-edit-page .employee-button-primary:hover { color: #fff !important; }
+.employee-edit-page .employee-form-section-heading p,
+.employee-edit-page .employee-photo-copy p,
+.employee-edit-page .employee-field small { color: #5f6f86; }
+.employee-edit-page .employee-input-wrap input::placeholder { color: #66758b; }
+.employee-edit-page .employee-button:focus-visible,
+.employee-edit-page .employee-back-link:focus-visible,
+.employee-edit-page .employee-password-toggle:focus-visible,
+.employee-edit-page .employee-photo-action:focus-within { outline-color: var(--account-blue); }
 
 .employee-page-heading { margin: 0 auto 22px; }
 .employee-back-link { display: inline-flex; min-height: 38px; align-items: center; gap: 8px; margin-bottom: 20px; color: #52627a; font-size: .82rem; font-weight: 600; text-decoration: none; }
@@ -103,6 +104,7 @@
     .employee-page-heading { margin-bottom: 17px; }
     .employee-form-card { padding: 18px 15px; }
     .employee-form-fields, .employee-security-fields { grid-template-columns: 1fr; }
+    .employee-edit-page .employee-security-fields { grid-template-columns: 1fr; }
     .employee-field-wide { grid-column: auto; }
     .employee-photo-row { align-items: flex-start; padding: 12px; }
     .employee-photo-wrap { width: 64px; height: 64px; flex-basis: 64px; }
@@ -112,7 +114,6 @@
 
 @media (prefers-reduced-motion: reduce) {
     .employee-form-page *, .employee-form-page *::before, .employee-form-page *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
-    .employee-edit-page, .employee-edit-page.is-leaving { animation-duration: .01ms; }
 }
 
 .employee-create-modal .employee-create-drawer { position: fixed; top: 0; right: 0; bottom: 0; display: flex; width: min(660px, calc(100vw - 56px)); height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; align-items: stretch; transform: translateX(100%); }

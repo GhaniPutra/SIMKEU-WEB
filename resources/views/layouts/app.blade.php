@@ -110,7 +110,6 @@
                     <div class="nav-submenu">
                         @if($user?->hasPermission('sales.view'))<a href="{{ route('pemasukan.index', array_filter(['period' => request('period')])) }}" class="nav-link {{ request()->routeIs('pemasukan.*') ? 'active' : '' }}">Pemasukan</a>@endif
                         @if($user?->hasPermission('expenses.view'))<a href="{{ route('pengeluaran.index', array_filter(['period' => request('period')])) }}" class="nav-link {{ request()->routeIs('pengeluaran.*') ? 'active' : '' }}">Pengeluaran</a>@elseif($user?->hasPermission('expenses.create'))<a href="{{ route('pengeluaran.create') }}" class="nav-link">Pengeluaran</a>@endif
-                        @if($user?->hasPermission('sales.view'))<span class="nav-link" aria-disabled="true" title="Halaman akan dikembangkan">Laporan Keuangan</span>@endif
                     </div>
                 </details></li>
                 @endif
