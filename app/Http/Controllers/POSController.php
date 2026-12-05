@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use App\Models\Product;
+use App\Models\Event;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Support\SaleCalculator;
@@ -56,6 +57,8 @@ class POSController extends Controller
         // Ambil data produk sesuai produk yang dipilih di cart
         $productIds = collect($validated['items'])->pluck('product_id');
         $products = Product::whereIn('id', $productIds)->get()->keyBy('id');
+        $event = Event::query()->acceptingRegistrations()->with('promotions')->first();
+        $promotions = $event?->promotions->keyBy('product_id') ?? collect();
 
         $calculationInputs = [];
 
@@ -65,6 +68,7 @@ class POSController extends Controller
             }
 
             $product = $products[$item['product_id']];
+            $promotion = $promotions->get($product->id);
 
             // Periksa ketersediaan stok sebelum menyimpan transaksi
             if ($product->stock < $item['quantity']) {
@@ -77,6 +81,8 @@ class POSController extends Controller
                 'price' => $product->sell_price,
                 'discount_rate' => $product->discount_rate,
                 'tax_rate' => $product->tax_rate,
+                'event_discount_type' => $promotion?->discount_type,
+                'event_discount_value' => $promotion?->discount_value,
             ];
         }
 

@@ -158,7 +158,19 @@ Response:
 
 Pada `POST /api/pos/transaction`, harga dan tarif produk dihitung ulang oleh server dari data produk toko saat transaksi dibuat. `items.*.price` tetap diterima untuk kompatibilitas klien, tetapi tidak menjadi sumber nilai transaksi. `extra_discount` bersifat opsional dan berisi diskon tambahan dalam Rupiah.
 
-Perhitungan transaksi memakai subtotal harga item sebelum diskon, diskon produk ditambah diskon tambahan, pajak item setelah diskon produk, dan total `subtotal - discount + tax`. Nilai subtotal, diskon, pajak, serta snapshot diskon/pajak tiap item disimpan pada transaksi.
+Daftar POS menyertakan `event_promotion` pada produk yang mendapat promosi dari event aktif. Diskon produk diterapkan lebih dulu, lalu diskon event (persentase atau nominal per unit), kemudian pajak. Harga promosi di klien hanya untuk pratinjau; server menghitung ulang memakai `SaleCalculator`.
+
+Perhitungan transaksi memakai subtotal harga item sebelum diskon, diskon produk dan event ditambah diskon tambahan, pajak item setelah diskon produk/event, dan total `subtotal - discount + tax`. Nilai subtotal, diskon, pajak, serta snapshot diskon/pajak tiap item disimpan pada transaksi.
+
+### Events and customers
+
+| Method | Endpoint | Permission | Deskripsi |
+|--------|----------|------------|-----------|
+| GET | `/api/events/active` | `pos.mobile.use` atau `events.view` | Event aktif beserta promosi |
+| GET | `/api/customers` | `customers.view` | Peserta semua event pada toko |
+| POST | `/api/customers` | `customers.create` | Daftarkan peserta ke event aktif |
+
+`POST /api/customers` menerima `name` (wajib) dan `phone` (opsional). Pendaftaran ditolak jika tidak ada event aktif.
 
 ### Employees (Karyawan)
 
@@ -398,4 +410,3 @@ Jika Anda sudah memiliki code yang menggunakan web routes, berikut adalah mappin
 ## Support
 
 Untuk pertanyaan atau masalah, silakan hubungi tim development atau buka issue di repository.
-

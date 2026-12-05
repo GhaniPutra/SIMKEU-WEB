@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\Product;
+use App\Models\Event;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rule;
@@ -23,16 +25,25 @@ class POSController extends Controller
     public function getItems(Request $request)
     {
         try {
+            /** @var User $user */
+            $user = $request->user();
             $search = $request->input('search', '');
-            
-            $query = auth()->user()->products()->wherePivot('stock', '>', 0)->orderBy('name');
+            $query = $user->products()->wherePivot('stock', '>', 0)->orderBy('name');
 
             if ($search) {
                 $query->where('name', 'like', '%' . $search . '%');
             }
 
-            $items = $query->get()->map(function ($product) {
+            $event = Event::query()->acceptingRegistrations()->with('promotions')->first();
+            $promotions = $event?->promotions->keyBy('product_id') ?? collect();
+            $items = $query->get()->map(function ($product) use ($promotions) {
                 $product->stock = $product->pivot->stock;
+                $promotion = $promotions->get($product->id);
+                $product->setAttribute('event_promotion', $promotion ? [
+                    'discount_type' => $promotion->discount_type,
+                    'discount_value' => $promotion->discount_value,
+                ] : null);
+
                 return $product;
             });
 
@@ -57,20 +68,24 @@ class POSController extends Controller
     public function createTransaction(Request $request)
     {
         try {
+            /** @var User $user */
+            $user = $request->user();
             // Validasi input
             $validated = $request->validate([
                 'payment_method' => 'required|in:tunai,transfer,qris',
                 'notes' => 'nullable|string|max:500',
                 'extra_discount' => ['nullable', 'numeric', 'min:0'],
                 'items' => 'required|array|min:1',
-                'items.*.product_id' => ['required', Rule::exists('products', 'id')->where('store_id', $request->user()->store_id)],
+                'items.*.product_id' => ['required', Rule::exists('products', 'id')->where('store_id', $user->store_id)],
                 'items.*.quantity' => 'required|integer|min:1',
                 'items.*.price' => 'required|numeric|min:0',
             ]);
 
             // Ambil data produk
             $productIds = collect($validated['items'])->pluck('product_id')->unique();
-            $products = auth()->user()->products()->whereIn('product_id', $productIds)->get()->keyBy('id');
+            $products = $user->products()->whereIn('product_id', $productIds)->get()->keyBy('id');
+            $event = Event::query()->acceptingRegistrations()->with('promotions')->first();
+            $promotions = $event?->promotions->keyBy('product_id') ?? collect();
 
             // Validasi stok sekaligus siapkan harga dan tarif produk dari server.
             $requiredStock = [];
@@ -84,6 +99,7 @@ class POSController extends Controller
                 }
 
                 $product = $products[$item['product_id']];
+                $promotion = $promotions->get($product->id);
 
                 $requiredStock[$product->id] = ($requiredStock[$product->id] ?? 0) + $item['quantity'];
                 $calculationInputs[] = [
@@ -92,6 +108,8 @@ class POSController extends Controller
                     'price' => $product->sell_price,
                     'discount_rate' => $product->discount_rate,
                     'tax_rate' => $product->tax_rate,
+                    'event_discount_type' => $promotion?->discount_type,
+                    'event_discount_value' => $promotion?->discount_value,
                 ];
             }
 
@@ -108,9 +126,9 @@ class POSController extends Controller
             $calculation = SaleCalculator::calculate($calculationInputs, $validated['extra_discount'] ?? 0);
 
             // Buat transaksi dalam database transaction
-            $sale = DB::transaction(function () use ($validated, $products, $calculation) {
+            $sale = DB::transaction(function () use ($validated, $products, $calculation, $user) {
                 $sale = Sale::create([
-                    'user_id' => auth()->id(),
+                    'user_id' => $user->id,
                     'invoice_number' => 'INV-' . now()->format('Ymd-His') . '-' . Str::upper(Str::random(4)),
                     'transaction_date' => now(),
                     'subtotal' => $calculation['subtotal'],
@@ -136,7 +154,7 @@ class POSController extends Controller
                     ]);
 
                     $deducted = DB::table('product_user')
-                        ->where('user_id', auth()->id())
+                        ->where('user_id', $user->id)
                         ->where('product_id', $product->id)
                         ->where('stock', '>=', $item['quantity'])
                         ->decrement('stock', $item['quantity'], ['updated_at' => now()]);
@@ -151,7 +169,7 @@ class POSController extends Controller
             });
 
             $sale->load(['user', 'saleItems.product']);
-            StoreDataChanged::dispatch($request->user()->store_id, ['sales', 'inventory']);
+            StoreDataChanged::dispatch($user->store_id, ['sales', 'inventory']);
 
             return response()->json([
                 'success' => true,
@@ -180,7 +198,9 @@ class POSController extends Controller
     public function completeTransaction(Request $request, Sale $sale)
     {
         try {
-            if ($sale->user_id !== auth()->id()) {
+            /** @var User $user */
+            $user = $request->user();
+            if ($sale->user_id !== $user->id) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Transaksi bukan milik Anda'
@@ -232,7 +252,7 @@ class POSController extends Controller
             });
 
             $sale->load(['user', 'saleItems.product']);
-            StoreDataChanged::dispatch($request->user()->store_id, ['sales']);
+            StoreDataChanged::dispatch($user->store_id, ['sales']);
 
             return response()->json([
                 'success' => true,
@@ -261,11 +281,13 @@ class POSController extends Controller
     public function addItem(Request $request, Product $product)
     {
         try {
+            /** @var User $user */
+            $user = $request->user();
             $validated = $request->validate([
                 'quantity' => 'required|integer|min:1',
             ]);
 
-            $userProduct = auth()->user()->products()->where('product_id', $product->id)->first();
+            $userProduct = $user->products()->where('product_id', $product->id)->first();
             if (!$userProduct || $userProduct->pivot->stock < $validated['quantity']) {
                 $available = $userProduct ? $userProduct->pivot->stock : 0;
                 return response()->json([

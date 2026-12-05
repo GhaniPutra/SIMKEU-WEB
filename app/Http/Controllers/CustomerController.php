@@ -16,11 +16,7 @@ class CustomerController extends Controller
         $eventId = $request->query('event_id', $customer?->event_id);
         $selectedEvent = $eventId ? Event::query()->findOrFail($eventId) : null;
         $events = Event::query()->orderByDesc('start_date')->orderBy('name')->get(['id', 'name', 'status', 'start_date', 'end_date']);
-        $activeEvent = Event::query()
-            ->where('status', 'active')
-            ->whereDate('start_date', '<=', today())
-            ->whereDate('end_date', '>=', today())
-            ->first();
+        $activeEvent = Event::query()->acceptingRegistrations()->first();
         $canView = $request->user()->hasPermission('customers.view')
             || $request->user()->hasPermission('customers.update')
             || $request->user()->hasPermission('customers.delete');
@@ -58,9 +54,7 @@ class CustomerController extends Controller
             Store::query()->whereKey($storeId)->lockForUpdate()->firstOrFail();
 
             $event = Event::query()
-                ->where('status', 'active')
-                ->whereDate('start_date', '<=', today())
-                ->whereDate('end_date', '>=', today())
+                ->acceptingRegistrations()
                 ->lockForUpdate()
                 ->first();
 

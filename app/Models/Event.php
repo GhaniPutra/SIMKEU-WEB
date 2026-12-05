@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToStore;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -39,5 +40,12 @@ class Event extends Model
         return $this->status === 'active'
             && $this->start_date->lte(today())
             && $this->end_date->gte(today());
+    }
+
+    public function scopeAcceptingRegistrations(Builder $query): Builder
+    {
+        return $query->where('status', 'active')
+            ->whereDate('start_date', '<=', today())
+            ->whereDate('end_date', '>=', today());
     }
 }

@@ -12,6 +12,7 @@ use App\Http\Controllers\API\POSController;
 use App\Http\Controllers\API\EmployeeController;
 use App\Http\Controllers\API\DashboardController;
 use App\Http\Controllers\API\StockAllocationController;
+use App\Http\Controllers\API\EventController;
 use App\Http\Middleware\EnsureStoreIsConfigured;
 
 // ====================================
@@ -33,6 +34,19 @@ Route::middleware(['auth:sanctum', EnsureStoreIsConfigured::class])->group(funct
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
     Route::get('/user', [AuthController::class, 'currentUser'])->name('api.user');
     Route::post('/user/profile', [AuthController::class, 'updateProfile'])->name('api.user.profile');
+
+    // ====================================
+    // Event and customer registration
+    // ====================================
+    Route::get('/events/active', [EventController::class, 'active'])
+        ->middleware('permission:pos.mobile.use,events.view,customers.view,customers.create')
+        ->name('api.events.active');
+    Route::get('/customers', [EventController::class, 'customers'])
+        ->middleware('permission:customers.view')
+        ->name('api.customers.index');
+    Route::post('/customers', [EventController::class, 'storeCustomer'])
+        ->middleware('permission:customers.create')
+        ->name('api.customers.store');
 
     // ====================================
     // Dashboard Routes

@@ -35,6 +35,42 @@ class SaleCalculatorTest extends TestCase
         $this->assertSame(20.0, $result['items'][0]['discount']);
     }
 
+    public function test_event_fixed_discount_follows_product_discount_and_precedes_tax(): void
+    {
+        $result = SaleCalculator::calculate([
+            [
+                'quantity' => 2,
+                'price' => 100,
+                'discount_rate' => 10,
+                'event_discount_type' => 'fixed',
+                'event_discount_value' => 20,
+                'tax_rate' => 10,
+            ],
+        ]);
+
+        $this->assertSame(60.0, $result['discount']);
+        $this->assertSame(14.0, $result['tax']);
+        $this->assertSame(154.0, $result['total']);
+    }
+
+    public function test_event_percentage_discount_follows_product_discount(): void
+    {
+        $result = SaleCalculator::calculate([
+            [
+                'quantity' => 2,
+                'price' => 100,
+                'discount_rate' => 10,
+                'event_discount_type' => 'percentage',
+                'event_discount_value' => 15,
+                'tax_rate' => 10,
+            ],
+        ]);
+
+        $this->assertSame(47.0, $result['discount']);
+        $this->assertSame(15.3, $result['tax']);
+        $this->assertSame(168.3, $result['total']);
+    }
+
     public function test_tax_is_calculated_after_product_discount(): void
     {
         $result = SaleCalculator::calculate([
