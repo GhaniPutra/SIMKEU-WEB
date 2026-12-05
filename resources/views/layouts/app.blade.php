@@ -102,6 +102,7 @@
                     $isProductsOpen = request()->routeIs('products.*', 'categories.*');
                     $isDistributionOpen = request()->routeIs('employees.stock.*', 'stock-allocations.history');
                     $isEmployeesOpen = request()->routeIs('employees.*', 'roles.*') && !$isDistributionOpen;
+                    $isEventsOpen = request()->routeIs('events.*', 'customers.*');
                 @endphp
 
                 @if($user?->hasPermission('sales.view') || $user?->hasPermission('expenses.view') || $user?->hasPermission('expenses.create'))
@@ -129,6 +130,16 @@
                     <summary class="nav-link {{ $isDistributionOpen ? 'active' : '' }}"><span class="nav-icon"><i class="fas fa-truck-fast"></i></span><span class="nav-label">Pergerakan Stok</span><i class="fas fa-chevron-right nav-chevron" aria-hidden="true"></i></summary>
                     <div class="nav-submenu">
                         <a href="{{ route('stock-allocations.history') }}" class="nav-link {{ request()->routeIs('stock-allocations.history') ? 'active' : '' }}" @if(request()->routeIs('stock-allocations.history')) aria-current="page" @endif>Riwayat Pergerakan Stok</a>
+                    </div>
+                </details></li>
+                @endif
+
+                @if($user?->hasPermission('events.view') || $user?->hasPermission('events.create') || $user?->hasPermission('events.update') || $user?->hasPermission('events.delete') || $user?->hasPermission('customers.view') || $user?->hasPermission('customers.create') || $user?->hasPermission('customers.update') || $user?->hasPermission('customers.delete'))
+                <li class="nav-item"><details {{ $isEventsOpen ? 'open' : '' }}>
+                    <summary class="nav-link {{ $isEventsOpen ? 'active' : '' }}"><span class="nav-icon"><i class="fas fa-calendar-days" aria-hidden="true"></i></span><span class="nav-label">Event dan Peserta</span><i class="fas fa-chevron-right nav-chevron" aria-hidden="true"></i></summary>
+                    <div class="nav-submenu">
+                        @if($user?->hasPermission('events.view') || $user?->hasPermission('events.create') || $user?->hasPermission('events.update') || $user?->hasPermission('events.delete'))<a href="{{ route('events.index') }}" class="nav-link {{ request()->routeIs('events.*') ? 'active' : '' }}" @if(request()->routeIs('events.*')) aria-current="page" @endif>Manajemen Event</a>@endif
+                        @if($user?->hasPermission('customers.view') || $user?->hasPermission('customers.create') || $user?->hasPermission('customers.update') || $user?->hasPermission('customers.delete'))<a href="{{ route('customers.index') }}" class="nav-link {{ request()->routeIs('customers.*') ? 'active' : '' }}" @if(request()->routeIs('customers.*')) aria-current="page" @endif>Peserta Event</a>@endif
                     </div>
                 </details></li>
                 @endif

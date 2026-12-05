@@ -1,15 +1,18 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ActivityController;
-use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\ProductController;   // Controller untuk manajemen produk / stok
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;  // Controller untuk manajemen kategori produk
-use App\Http\Controllers\PemasukanController;    // Controller untuk halaman pemasukan / penjualan
+use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EventController;
+use App\Http\Controllers\PemasukanController;  // Controller untuk halaman pemasukan / penjualan
 use App\Http\Controllers\PengeluaranController;  // Controller untuk halaman pengeluaran operasional
+use App\Http\Controllers\ProductController;   // Controller untuk manajemen produk / stok
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\StoreController;
 use App\Support\NotificationUrl;
+use Illuminate\Support\Facades\Route;
 
 // ====================================
 // Route untuk halaman utama
@@ -29,6 +32,14 @@ Route::get('/', function () {
         'products.create' => 'products.create',
         'categories.view' => 'categories.index',
         'categories.create' => 'categories.index',
+        'events.view' => 'events.index',
+        'events.create' => 'events.create',
+        'events.update' => 'events.index',
+        'events.delete' => 'events.index',
+        'customers.view' => 'customers.index',
+        'customers.create' => 'customers.index',
+        'customers.update' => 'customers.index',
+        'customers.delete' => 'customers.index',
         'employees.view' => 'employees.index',
         'employees.create' => 'employees.index',
         'activities.view' => 'activities.index',
@@ -75,8 +86,6 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middl
 // Group ini memerlukan middleware auth
 // (hanya user yang sudah login bisa akses)
 // ====================================
-use App\Http\Controllers\StoreController;
-
 Route::middleware(['auth'])->group(function () {
     Route::get('/notifications/unread', function (\Illuminate\Http\Request $request) {
         $unread = $request->user()->unreadNotifications();
@@ -135,6 +144,20 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/employees/{employee}/stock/allocations', [App\Http\Controllers\EmployeeStockController::class, 'createAllocation'])->middleware('permission:stock_allocations.create')->name('employees.stock.allocations.store');
         Route::post('/employees/{employee}/stock/allocations/{allocation}/follow-up', [App\Http\Controllers\EmployeeStockController::class, 'followUpAllocation'])->middleware('permission:stock_allocations.review')->name('employees.stock.allocations.follow-up');
         Route::post('/employees/{employee}/stock/transfer', [App\Http\Controllers\EmployeeStockController::class, 'transfer'])->middleware('permission:stock_allocations.transfer')->name('employees.stock.transfer');
+
+        Route::get('/events', [EventController::class, 'index'])->middleware('permission:events.view,events.create,events.update,events.delete')->name('events.index');
+        Route::get('/events/create', [EventController::class, 'create'])->middleware('permission:events.create')->name('events.create');
+        Route::post('/events', [EventController::class, 'store'])->middleware('permission:events.create')->name('events.store');
+        Route::get('/events/{event}/edit', [EventController::class, 'edit'])->middleware('permission:events.update')->name('events.edit');
+        Route::put('/events/{event}', [EventController::class, 'update'])->middleware('permission:events.update')->name('events.update');
+        Route::patch('/events/{event}/status', [EventController::class, 'updateStatus'])->middleware('permission:events.update')->name('events.status');
+        Route::delete('/events/{event}', [EventController::class, 'destroy'])->middleware('permission:events.delete')->name('events.destroy');
+
+        Route::get('/customers', [CustomerController::class, 'index'])->middleware('permission:customers.view,customers.create,customers.update,customers.delete')->name('customers.index');
+        Route::get('/customers/{customer}/edit', [CustomerController::class, 'edit'])->middleware('permission:customers.update')->name('customers.edit');
+        Route::post('/customers', [CustomerController::class, 'store'])->middleware('permission:customers.create')->name('customers.store');
+        Route::put('/customers/{customer}', [CustomerController::class, 'update'])->middleware('permission:customers.update')->name('customers.update');
+        Route::delete('/customers/{customer}', [CustomerController::class, 'destroy'])->middleware('permission:customers.delete')->name('customers.destroy');
 
         // ====================================
         // Route untuk manajemen Produk / Stok

@@ -14,13 +14,15 @@ class RolePermissions
         return [
             'manager' => [
                 'name' => 'Manajer',
-                'description' => 'Memantau laporan dan pengeluaran, serta mengelola pegawai, produk, stok, dan pembagian barang.',
+                'description' => 'Memantau laporan dan mengelola event, peserta, pegawai, produk, stok, serta pembagian barang.',
                 'permissions' => [
                     'dashboard.view', 'activities.view', 'sales.view',
                     'expenses.view',
                     'products.view', 'products.create', 'products.update', 'products.stock.add', 'products.stock.update',
                     'categories.view', 'categories.create', 'categories.update',
                     'employees.view', 'employees.create', 'employees.update', 'employees.sales.view',
+                    'events.view', 'events.create', 'events.update', 'events.delete',
+                    'customers.view', 'customers.create', 'customers.update', 'customers.delete',
                     'stock_allocations.view', 'stock_allocations.create',
                     'stock_allocations.review', 'stock_allocations.transfer',
                 ],
@@ -50,7 +52,7 @@ class RolePermissions
                 'permissions' => [
                     'dashboard.view', 'activities.view', 'sales.view', 'expenses.view',
                     'products.view', 'categories.view', 'employees.view',
-                    'employees.sales.view', 'stock_allocations.view',
+                    'employees.sales.view', 'events.view', 'customers.view', 'stock_allocations.view',
                 ],
             ],
             'mobile_cashier' => [
@@ -148,6 +150,16 @@ class RolePermissions
                 'employees.delete' => 'Hapus akun pegawai',
                 'employees.sales.view' => 'Lihat laporan penjualan per pegawai',
             ],
+            'Event dan peserta' => [
+                'events.view' => 'Lihat daftar event',
+                'events.create' => 'Buat event',
+                'events.update' => 'Ubah event dan statusnya',
+                'events.delete' => 'Hapus event tanpa peserta',
+                'customers.view' => 'Lihat daftar peserta',
+                'customers.create' => 'Daftarkan peserta event aktif',
+                'customers.update' => 'Ubah data peserta',
+                'customers.delete' => 'Hapus data peserta',
+            ],
             'Alokasi stok pegawai' => [
                 'stock_allocations.view' => 'Lihat pembagian stok',
                 'stock_allocations.create' => 'Buat pembagian stok',
@@ -169,6 +181,7 @@ class RolePermissions
         return [
             'dashboard.view', 'sales.view', 'sales.create',
             'products.view', 'categories.view', 'pos.mobile.use',
+            'customers.view', 'customers.create',
             'stock_allocations.view', 'stock_allocations.confirm',
             'expenses.view', 'expenses.create', 'expenses.update',
         ];
@@ -181,6 +194,7 @@ class RolePermissions
             'dashboard.view', 'dashboard.mobile.view', 'activities.view', 'sales.view', 'sales.mobile.view', 'sales.create',
             'expenses.view', 'expenses.create', 'expenses.update', 'expenses.delete',
             'products.view', 'products.mobile.view', 'categories.view', 'categories.mobile.view', 'pos.mobile.use',
+            'customers.view', 'customers.create',
             'stock_allocations.view', 'stock_allocations.confirm',
         ];
     }
