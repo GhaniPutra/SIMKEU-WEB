@@ -1,7 +1,11 @@
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
 
-const config = window.SimkeuRealtimeConfig;
+const configElement = document.getElementById('simkeu-realtime-config');
+const config = configElement ? {
+    storeId: Number(configElement.dataset.storeId),
+    resources: JSON.parse(configElement.dataset.resources || '[]'),
+} : null;
 const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
 const seenEventIds = new Set();
 const failedSubscriptions = new Set();

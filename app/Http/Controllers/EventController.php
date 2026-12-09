@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Customer;
 use App\Models\Event;
 use App\Models\Product;
 use App\Models\Store;
@@ -19,15 +20,39 @@ class EventController extends Controller
             ->whereDate('end_date', '<', today())
             ->update(['status' => 'inactive']);
 
+        $statusFilter = $request->query('status');
+        $search = trim((string) $request->query('q', ''));
+
         $events = Event::query()
-            ->withCount('customers')
-            ->when(in_array($request->query('status'), ['active', 'inactive'], true), fn ($query) => $query->where('status', $request->query('status')))
+            ->withCount(['customers', 'promotions'])
+            ->with(['promotions.product:id,name,sell_price,unit'])
+            ->when(in_array($statusFilter, ['active', 'inactive'], true), fn ($query) => $query->where('status', $statusFilter))
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($nested) use ($search) {
+                    $nested->where('name', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%");
+                });
+            })
             ->orderByDesc('start_date')
             ->orderByDesc('id')
             ->paginate(12)
             ->withQueryString();
 
-        return view('events.index', compact('events'));
+        $activeEvent = Event::query()
+            ->where('status', 'active')
+            ->withCount(['customers', 'promotions'])
+            ->with(['promotions.product:id,name,sell_price,unit'])
+            ->orderByDesc('start_date')
+            ->first();
+
+        $summary = [
+            'total_events' => Event::query()->count(),
+            'active_events' => Event::query()->where('status', 'active')->count(),
+            'total_participants' => Customer::query()->count(),
+            'active_promos' => (int) ($activeEvent?->promotions_count ?? 0),
+        ];
+
+        return view('events.index', compact('events', 'activeEvent', 'summary', 'search', 'statusFilter'));
     }
 
     public function create()

@@ -60,8 +60,16 @@ class EventMobileApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.event_promotion.discount_value', '20.00');
 
+        $participant = $this->postJson(route('api.customers.store'), [
+            'name' => 'Ayu',
+            'phone' => '081234567890',
+        ])->assertCreated()
+            ->assertJsonPath('data.event_id', $event->id)
+            ->json('data');
+
         $this->postJson(route('api.pos.transaction'), [
             'payment_method' => 'tunai',
+            'customer_id' => $participant['id'],
             'items' => [[
                 'product_id' => $product->id,
                 'quantity' => 2,
@@ -71,23 +79,54 @@ class EventMobileApiTest extends TestCase
             ->assertJsonPath('data.subtotal', '200.00')
             ->assertJsonPath('data.discount', '60.00')
             ->assertJsonPath('data.tax', '14.00')
-            ->assertJsonPath('data.total', '154.00');
+            ->assertJsonPath('data.total', '154.00')
+            ->assertJsonPath('data.customer_id', $participant['id']);
 
-        $this->postJson(route('api.customers.store'), [
-            'name' => 'Ayu',
-            'phone' => '081234567890',
+        $this->postJson(route('api.pos.transaction'), [
+            'payment_method' => 'tunai',
+            'items' => [[
+                'product_id' => $product->id,
+                'quantity' => 1,
+                'price' => 1,
+            ]],
         ])->assertCreated()
-            ->assertJsonPath('data.event_id', $event->id);
+            ->assertJsonPath('data.customer_id', null);
 
         $this->getJson(route('api.customers.index'))
             ->assertOk()
             ->assertJsonPath('data.0.name', 'Ayu')
             ->assertJsonPath('data.0.event.name', 'Promo Akhir Tahun');
+        $this->getJson(route('api.customers.index', ['event_id' => $event->id]))
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $participant['id']);
+
+        $otherEvent = Event::create([
+            'store_id' => $store->id,
+            'name' => 'Event Lain',
+            'start_date' => today()->toDateString(),
+            'end_date' => today()->addDays(7)->toDateString(),
+            'status' => 'inactive',
+        ]);
+        $otherParticipant = Customer::create([
+            'store_id' => $store->id,
+            'event_id' => $otherEvent->id,
+            'name' => 'Budi',
+        ]);
+        $this->postJson(route('api.pos.transaction'), [
+            'payment_method' => 'tunai',
+            'customer_id' => $otherParticipant->id,
+            'items' => [[
+                'product_id' => $product->id,
+                'quantity' => 1,
+                'price' => 1,
+            ]],
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('customer_id');
 
         $event->update(['status' => 'inactive']);
         $this->postJson(route('api.customers.store'), ['name' => 'Budi'])
             ->assertUnprocessable();
-        $this->assertSame(1, Customer::query()->count());
-        $this->assertSame(1, Sale::query()->count());
+        $this->assertSame(2, Customer::query()->count());
+        $this->assertSame(2, Sale::query()->count());
     }
 }

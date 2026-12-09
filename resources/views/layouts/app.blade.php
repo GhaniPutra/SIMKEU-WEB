@@ -134,12 +134,12 @@
                 </details></li>
                 @endif
 
-                @if($user?->hasPermission('events.view') || $user?->hasPermission('events.create') || $user?->hasPermission('events.update') || $user?->hasPermission('events.delete') || $user?->hasPermission('customers.view') || $user?->hasPermission('customers.create') || $user?->hasPermission('customers.update') || $user?->hasPermission('customers.delete'))
+                @if($user?->hasPermission('events.view') || $user?->hasPermission('events.create') || $user?->hasPermission('events.update') || $user?->hasPermission('events.delete') || $user?->hasPermission('customers.view') || $user?->hasPermission('customers.update') || $user?->hasPermission('customers.delete'))
                 <li class="nav-item"><details {{ $isEventsOpen ? 'open' : '' }}>
                     <summary class="nav-link {{ $isEventsOpen ? 'active' : '' }}"><span class="nav-icon"><i class="fas fa-calendar-days" aria-hidden="true"></i></span><span class="nav-label">Event dan Peserta</span><i class="fas fa-chevron-right nav-chevron" aria-hidden="true"></i></summary>
                     <div class="nav-submenu">
                         @if($user?->hasPermission('events.view') || $user?->hasPermission('events.create') || $user?->hasPermission('events.update') || $user?->hasPermission('events.delete'))<a href="{{ route('events.index') }}" class="nav-link {{ request()->routeIs('events.*') ? 'active' : '' }}" @if(request()->routeIs('events.*')) aria-current="page" @endif>Manajemen Event</a>@endif
-                        @if($user?->hasPermission('customers.view') || $user?->hasPermission('customers.create') || $user?->hasPermission('customers.update') || $user?->hasPermission('customers.delete'))<a href="{{ route('customers.index') }}" class="nav-link {{ request()->routeIs('customers.*') ? 'active' : '' }}" @if(request()->routeIs('customers.*')) aria-current="page" @endif>Peserta Event</a>@endif
+                        @if($user?->hasPermission('customers.view') || $user?->hasPermission('customers.update') || $user?->hasPermission('customers.delete'))<a href="{{ route('customers.index') }}" class="nav-link {{ request()->routeIs('customers.*') ? 'active' : '' }}" @if(request()->routeIs('customers.*')) aria-current="page" @endif>Peserta Event</a>@endif
                     </div>
                 </details></li>
                 @endif
@@ -304,6 +304,8 @@
                         class="topbar-btn"
                         type="button"
                         id="notificationDropdown"
+                        data-read-url="{{ route('notifications.read') }}"
+                        data-unread-url="{{ route('notifications.unread') }}"
                         data-bs-toggle="dropdown"
                         aria-expanded="false"
                         aria-label="Notifikasi{{ $unreadNotificationsCount ? ', ' . $unreadNotificationsCount . ' belum dibaca' : '' }}"
@@ -491,32 +493,36 @@
                 button.setAttribute('aria-label', count > 0 ? `Notifikasi, ${count} belum dibaca` : 'Notifikasi');
             }
         };
-        document.getElementById('notificationDropdown')?.addEventListener('show.bs.dropdown', () => {
+        const notificationButton = document.getElementById('notificationDropdown');
+        notificationButton?.addEventListener('show.bs.dropdown', () => {
             const badge = document.getElementById('notification-badge');
             if (!badge) return;
-            fetch(@json(route('notifications.read')), {
+            fetch(notificationButton.dataset.readUrl, {
                 method: 'POST',
                 headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content, 'Accept': 'application/json' }
             }).then(() => badge.remove()).catch(() => {});
         });
-        const refreshNotifications = () => fetch(@json(route('notifications.unread')), {
-            headers: { 'Accept': 'application/json' }
-        }).then(response => response.ok ? response.json() : null).then(result => {
-            if (!result) return;
-            result.notifications.forEach(notification => {
-                const data = notification.data || {};
-                window.SimkeuNotifications.add({
-                    id: notification.id,
-                    type: data.type || 'info',
-                    title: data.title || 'Notifikasi',
-                    message: data.message || '',
-                    reason: data.reason || '',
-                    url: data.url || '',
-                    createdAt: notification.created_at || ''
+        const refreshNotifications = () => {
+            if (!notificationButton) return;
+            fetch(notificationButton.dataset.unreadUrl, {
+                headers: { 'Accept': 'application/json' }
+            }).then(response => response.ok ? response.json() : null).then(result => {
+                if (!result) return;
+                result.notifications.forEach(notification => {
+                    const data = notification.data || {};
+                    window.SimkeuNotifications.add({
+                        id: notification.id,
+                        type: data.type || 'info',
+                        title: data.title || 'Notifikasi',
+                        message: data.message || '',
+                        reason: data.reason || '',
+                        url: data.url || '',
+                        createdAt: notification.created_at || ''
+                    });
                 });
-            });
-            window.SimkeuNotifications.updateBadge(result.unread_count);
-        }).catch(() => {});
+                window.SimkeuNotifications.updateBadge(result.unread_count);
+            }).catch(() => {});
+        };
         window.setInterval(refreshNotifications, 30000);
     </script>
     {{-- Jalankan skrip tambahan milik halaman setelah interaksi layout tersedia. --}}
@@ -556,12 +562,12 @@
                     ->contains(fn ($permission) => $realtimeUser->hasPermission($permission)),
             ])->filter()->keys()->values();
         @endphp
-        <script>
-            window.SimkeuRealtimeConfig = {
-                storeId: @json($realtimeUser->store_id),
-                resources: @json($realtimeResources),
-            };
-        </script>
+        <div
+            id="simkeu-realtime-config"
+            data-store-id="{{ $realtimeUser->store_id }}"
+            data-resources="{{ $realtimeResources->toJson() }}"
+            hidden
+        ></div>
         @vite('resources/js/realtime.js')
     @endif
 </body>

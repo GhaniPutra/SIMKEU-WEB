@@ -36,12 +36,17 @@ class EventController extends Controller
         ]);
     }
 
-    public function customers()
+    public function customers(Request $request)
     {
+        $filters = $request->validate([
+            'event_id' => ['nullable', 'integer'],
+        ]);
+
         return response()->json([
             'success' => true,
             'data' => Customer::query()
                 ->with('event:id,name')
+                ->when($filters['event_id'] ?? null, fn ($query, $eventId) => $query->where('event_id', $eventId))
                 ->latest()
                 ->get(['id', 'event_id', 'name', 'phone', 'created_at']),
         ]);

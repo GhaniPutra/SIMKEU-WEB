@@ -158,6 +158,8 @@ Response:
 
 Pada `POST /api/pos/transaction`, harga dan tarif produk dihitung ulang oleh server dari data produk toko saat transaksi dibuat. `items.*.price` tetap diterima untuk kompatibilitas klien, tetapi tidak menjadi sumber nilai transaksi. `extra_discount` bersifat opsional dan berisi diskon tambahan dalam Rupiah.
 
+Transaksi juga dapat menerima `new_customer: { name, phone? }` untuk mendaftarkan peserta event dari checkout. Field ini memerlukan izin `customers.create`, tidak dapat dikirim bersama `customer_id`, dan peserta hanya disimpan jika transaksi berhasil.
+
 Daftar POS menyertakan `event_promotion` pada produk yang mendapat promosi dari event aktif. Diskon produk diterapkan lebih dulu, lalu diskon event (persentase atau nominal per unit), kemudian pajak. Harga promosi di klien hanya untuk pratinjau; server menghitung ulang memakai `SaleCalculator`.
 
 Perhitungan transaksi memakai subtotal harga item sebelum diskon, diskon produk dan event ditambah diskon tambahan, pajak item setelah diskon produk/event, dan total `subtotal - discount + tax`. Nilai subtotal, diskon, pajak, serta snapshot diskon/pajak tiap item disimpan pada transaksi.

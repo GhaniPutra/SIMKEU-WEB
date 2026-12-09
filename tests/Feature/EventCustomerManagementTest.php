@@ -9,6 +9,8 @@ use App\Models\Role;
 use App\Models\User;
 use App\Support\RolePermissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class EventCustomerManagementTest extends TestCase
@@ -72,19 +74,22 @@ class EventCustomerManagementTest extends TestCase
             'discount_value' => '2000.00',
         ]);
 
-        $this->post(route('customers.store'), [
+        $customer = Customer::create([
+            'store_id' => $owner->store_id,
+            'event_id' => $event->id,
             'name' => 'Ayu',
             'phone' => '081234567890',
-        ])->assertRedirect(route('customers.index'));
+        ]);
 
-        $customer = Customer::query()->firstOrFail();
         $this->assertSame($event->id, $customer->event_id);
         $this->assertSame($owner->store_id, $customer->store_id);
         $this->get(route('customers.edit', $customer))->assertOk()->assertSee('Ayu');
         $this->get(route('customers.index', ['event_id' => $event->id]))
             ->assertOk()
             ->assertSee('Ayu')
-            ->assertSee('Promo Festival');
+            ->assertSee('Promo Festival')
+            ->assertSee('SIMKEU-APPS')
+            ->assertDontSee('Daftarkan peserta');
 
         $this->put(route('customers.update', $customer), [
             'name' => 'Ayu Putri',
@@ -121,18 +126,16 @@ class EventCustomerManagementTest extends TestCase
         $this->assertSame(1, Event::query()->where('status', 'active')->count());
     }
 
-    public function test_customers_cannot_register_without_a_current_event_and_expired_events_are_deactivated(): void
+    public function test_web_customer_registration_is_removed_and_expired_events_are_deactivated(): void
     {
         $owner = User::factory()->create();
         $this->actingAs($owner);
 
-        $this->post(route('customers.store'), ['name' => 'Budi'])
-            ->assertSessionHasErrors('name');
+        $this->post('/customers', ['name' => 'Budi'])->assertStatus(405);
         $this->assertDatabaseMissing('customers', ['name' => 'Budi']);
 
         $expiredEvent = $this->createEvent('Event Lewat', 'active', today()->subDays(2), today()->subDay());
-        $this->post(route('customers.store'), ['name' => 'Budi'])
-            ->assertSessionHasErrors('name');
+        $this->post('/customers', ['name' => 'Budi'])->assertStatus(405);
         $this->assertDatabaseMissing('customers', ['name' => 'Budi']);
 
         $this->artisan('events:deactivate-expired')->assertExitCode(0);
@@ -195,7 +198,7 @@ class EventCustomerManagementTest extends TestCase
         $this->actingAs($ownerA);
         $eventA = $this->createEvent('Event Toko A', 'active');
 
-        auth()->logout();
+        Auth::logout();
         $ownerB = User::factory()->create();
         $this->actingAs($ownerB);
         $productB = Product::create([
@@ -207,7 +210,7 @@ class EventCustomerManagementTest extends TestCase
         ]);
         $eventB = $this->createEvent('Event Toko B', 'active');
 
-        auth()->logout();
+        Auth::logout();
         $this->actingAs($ownerA);
         $this->get(route('events.index'))->assertOk()->assertSee('Event Toko A')->assertDontSee('Event Toko B');
         $this->get(route('events.edit', $eventB))->assertNotFound();
@@ -228,7 +231,7 @@ class EventCustomerManagementTest extends TestCase
         $this->assertSame('active', $eventB->fresh()->status);
     }
 
-    public function test_operator_can_register_customers_without_event_management_access(): void
+    public function test_operator_registers_customers_through_mobile_api_without_event_management_access(): void
     {
         $owner = User::factory()->create();
         $this->actingAs($owner);
@@ -244,18 +247,83 @@ class EventCustomerManagementTest extends TestCase
             'role_id' => $role->id,
         ]);
 
-        auth()->logout();
+        Auth::logout();
         $this->actingAs($operator);
         $this->get(route('events.index'))->assertForbidden();
         $this->get(route('customers.index'))->assertOk();
-        $this->post(route('customers.store'), ['name' => 'Rani'])
-            ->assertRedirect(route('customers.index'));
+        $this->post('/customers', ['name' => 'Rani'])->assertStatus(405);
+        Sanctum::actingAs($operator);
+        $this->postJson(route('api.customers.store'), ['name' => 'Rani'])
+            ->assertCreated();
 
         $this->assertDatabaseHas('customers', [
             'name' => 'Rani',
             'event_id' => $event->id,
             'store_id' => $owner->store_id,
         ]);
+    }
+
+    public function test_events_and_customers_pages_support_search_and_filters(): void
+    {
+        $owner = User::factory()->create();
+        $this->actingAs($owner);
+        $product = Product::create([
+            'name' => 'Matcha Latte',
+            'buy_price' => 12000,
+            'sell_price' => 24000,
+            'stock' => 10,
+            'unit' => 'gelas',
+        ]);
+
+        $activeEvent = Event::create([
+            'name' => 'Pekan Matcha',
+            'description' => 'Diskon khusus minuman matcha',
+            'start_date' => today()->toDateString(),
+            'end_date' => today()->addDays(4)->toDateString(),
+            'status' => 'active',
+        ]);
+        $activeEvent->promotions()->create([
+            'product_id' => $product->id,
+            'discount_type' => 'percentage',
+            'discount_value' => 20,
+        ]);
+
+        Event::create([
+            'name' => 'Arsip Lama',
+            'description' => 'Agenda sebelumnya',
+            'start_date' => today()->subDays(10)->toDateString(),
+            'end_date' => today()->subDays(5)->toDateString(),
+            'status' => 'inactive',
+        ]);
+
+        Customer::create([
+            'event_id' => $activeEvent->id,
+            'name' => 'Dewi Lestari',
+            'phone' => '081900112233',
+        ]);
+        Customer::create([
+            'event_id' => $activeEvent->id,
+            'name' => 'Bagas Pratama',
+            'phone' => '085577889900',
+        ]);
+
+        $this->get(route('events.index', ['q' => 'Matcha']))
+            ->assertOk()
+            ->assertSee('Pekan Matcha')
+            ->assertDontSee('Arsip Lama');
+
+        $this->get(route('events.index', ['q' => 'TidakAdaEvent']))
+            ->assertOk()
+            ->assertSee('Tidak ada event yang cocok');
+
+        $this->get(route('customers.index', ['q' => '081900112233']))
+            ->assertOk()
+            ->assertSee('Dewi Lestari')
+            ->assertDontSee('Bagas Pratama');
+
+        $this->get(route('customers.index', ['q' => 'TidakAdaPeserta']))
+            ->assertOk()
+            ->assertSee('Tidak ada peserta yang cocok');
     }
 
     private function createEvent(string $name, string $status, $startDate = null, $endDate = null): Event

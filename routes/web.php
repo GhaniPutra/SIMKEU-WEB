@@ -12,13 +12,15 @@ use App\Http\Controllers\ProductController;   // Controller untuk manajemen prod
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\StoreController;
 use App\Support\NotificationUrl;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 // ====================================
 // Route untuk halaman utama
 // ====================================
 Route::get('/', function () {
-    $user = auth()->user();
+    /** @var \App\Models\User|null $user */
+    $user = Auth::user();
     if (! $user) {
         return redirect()->route('login');
     }
@@ -37,7 +39,6 @@ Route::get('/', function () {
         'events.update' => 'events.index',
         'events.delete' => 'events.index',
         'customers.view' => 'customers.index',
-        'customers.create' => 'customers.index',
         'customers.update' => 'customers.index',
         'customers.delete' => 'customers.index',
         'employees.view' => 'employees.index',
@@ -153,9 +154,8 @@ Route::middleware(['auth'])->group(function () {
         Route::patch('/events/{event}/status', [EventController::class, 'updateStatus'])->middleware('permission:events.update')->name('events.status');
         Route::delete('/events/{event}', [EventController::class, 'destroy'])->middleware('permission:events.delete')->name('events.destroy');
 
-        Route::get('/customers', [CustomerController::class, 'index'])->middleware('permission:customers.view,customers.create,customers.update,customers.delete')->name('customers.index');
+        Route::get('/customers', [CustomerController::class, 'index'])->middleware('permission:customers.view,customers.update,customers.delete')->name('customers.index');
         Route::get('/customers/{customer}/edit', [CustomerController::class, 'edit'])->middleware('permission:customers.update')->name('customers.edit');
-        Route::post('/customers', [CustomerController::class, 'store'])->middleware('permission:customers.create')->name('customers.store');
         Route::put('/customers/{customer}', [CustomerController::class, 'update'])->middleware('permission:customers.update')->name('customers.update');
         Route::delete('/customers/{customer}', [CustomerController::class, 'destroy'])->middleware('permission:customers.delete')->name('customers.destroy');
 

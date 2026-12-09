@@ -6,6 +6,7 @@ use App\Events\StoreDataChanged;
 use App\Http\Controllers\Controller;
 use App\Models\Sale;
 use App\Models\SaleItem;
+use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Event;
 use App\Models\User;
@@ -70,9 +71,23 @@ class POSController extends Controller
         try {
             /** @var User $user */
             $user = $request->user();
+            $event = Event::query()->acceptingRegistrations()->with('promotions')->first();
+            $customerRule = Rule::exists('customers', 'id')
+                ->where('store_id', $user->store_id)
+                ->where('event_id', $event?->id ?? 0);
+
             // Validasi input
             $validated = $request->validate([
                 'payment_method' => 'required|in:tunai,transfer,qris',
+                'customer_id' => [
+                    'nullable',
+                    'integer',
+                    $customerRule,
+                    'prohibited_with:new_customer',
+                ],
+                'new_customer' => ['nullable', 'array'],
+                'new_customer.name' => ['required_with:new_customer', 'string', 'max:100'],
+                'new_customer.phone' => ['nullable', 'string', 'max:20'],
                 'notes' => 'nullable|string|max:500',
                 'extra_discount' => ['nullable', 'numeric', 'min:0'],
                 'items' => 'required|array|min:1',
@@ -81,10 +96,22 @@ class POSController extends Controller
                 'items.*.price' => 'required|numeric|min:0',
             ]);
 
+            if (isset($validated['new_customer'])) {
+                if (! $user->hasPermission('customers.create')) {
+                    throw ValidationException::withMessages([
+                        'new_customer' => 'Akun tidak memiliki izin mendaftarkan peserta.',
+                    ]);
+                }
+                if (! $event) {
+                    throw ValidationException::withMessages([
+                        'new_customer.name' => 'Pendaftaran hanya tersedia saat ada event yang sedang aktif.',
+                    ]);
+                }
+            }
+
             // Ambil data produk
             $productIds = collect($validated['items'])->pluck('product_id')->unique();
             $products = $user->products()->whereIn('product_id', $productIds)->get()->keyBy('id');
-            $event = Event::query()->acceptingRegistrations()->with('promotions')->first();
             $promotions = $event?->promotions->keyBy('product_id') ?? collect();
 
             // Validasi stok sekaligus siapkan harga dan tarif produk dari server.
@@ -126,9 +153,21 @@ class POSController extends Controller
             $calculation = SaleCalculator::calculate($calculationInputs, $validated['extra_discount'] ?? 0);
 
             // Buat transaksi dalam database transaction
-            $sale = DB::transaction(function () use ($validated, $products, $calculation, $user) {
+            $sale = DB::transaction(function () use ($validated, $products, $calculation, $user, $event) {
+                $customerId = $validated['customer_id'] ?? null;
+                if (isset($validated['new_customer'])) {
+                    $customer = Customer::create([
+                        'name' => $validated['new_customer']['name'],
+                        'phone' => $validated['new_customer']['phone'] ?? null,
+                        'store_id' => $user->store_id,
+                        'event_id' => $event->id,
+                    ]);
+                    $customerId = $customer->id;
+                }
+
                 $sale = Sale::create([
                     'user_id' => $user->id,
+                    'customer_id' => $customerId,
                     'invoice_number' => 'INV-' . now()->format('Ymd-His') . '-' . Str::upper(Str::random(4)),
                     'transaction_date' => now(),
                     'subtotal' => $calculation['subtotal'],
